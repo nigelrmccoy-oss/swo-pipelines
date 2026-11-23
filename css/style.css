@@ -7,6 +7,11 @@ button:hover { border-color:#5a6b7d; } button.on { background:#2d5c88; border-co
 #top { display:flex; align-items:center; gap:14px; padding:6px 10px; background:#0e1216; border-bottom:1px solid var(--line); flex-wrap:wrap; }
 .brand { font-weight:700; letter-spacing:1px; color:#7fd3ff; } .brand span { color:var(--dim); font-weight:400; } .brand small { display:block; font-weight:400; color:var(--dim); letter-spacing:0; font-size:11px; }
 .chk { color:var(--warn); }
+.optBtn { font-size:16px; cursor:pointer; padding:4px 8px; border-radius:4px; transition:background 0.2s; }
+.optBtn:hover { background:rgba(255,255,255,0.1); }
+#options { position:absolute; top:40px; right:10px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:8px; width:280px; font-size:13px; display:none; z-index:10; }
+#options a { display:block; padding:6px 0; color:var(--info); text-decoration:none; }
+#options a:hover { text-decoration:underline; }
 #kpis { display:flex; gap:18px; padding:5px 10px; background:var(--panel); border-bottom:1px solid var(--line); font-family:ui-monospace,Consolas,monospace; flex-wrap:wrap; }
 #kpis div span { color:var(--dim); margin-right:4px; } #kpis .bad { color:var(--crit); }
 main { position:absolute; top:84px; bottom:24px; left:0; right:0; }

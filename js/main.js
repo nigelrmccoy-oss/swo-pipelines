@@ -7,7 +7,7 @@ const ST_COL = { pump: '#ff8c1a', compressor: '#3fa7ff', terminal: '#ffd700', me
 const FAC_COL = { storage: '#c9a0ff', refinery: '#ffd700', cluster: '#ff69b4', terminal: '#ffa94d', refinery_decom: '#6e6e6e' };
 const FAC_GRP = { terminal: 'depots', refinery_decom: 'decom' };
 const J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-const banner = document.getElementById('banner'), tip = document.getElementById('mapTip');
+const banner = document.getElementById('banner'), tip = document.getElementById('mapTip'), options = document.getElementById('options'), optBtn = document.getElementById('optBtn');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//.test(String(u)) ? esc(u) : '#';
 const hav = (a, b) => { const r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
@@ -250,6 +250,24 @@ function applyHash(init) {
 }
 window.addEventListener('hashchange', () => applyHash(false));
 applyHash(true);
+// Options panel
+if (optBtn && options) {
+  optBtn.onclick = () => {
+    options.style.display = options.style.display === 'block' ? 'none' : 'block';
+  };
+  document.addEventListener('click', e => {
+    if (!optBtn.contains(e.target) && !options.contains(e.target)) {
+      options.style.display = 'none';
+    }
+  });
+  options.innerHTML = `
+    <div style="margin-bottom:8px; font-weight:600;">Options</div>
+    <a href="http://127.0.0.1:8790/" target="_blank">Sister app: Hydro-Lines</a>
+    <a href="https://github.com/nigelrmccoy-oss/hydro-lines" target="_blank" rel="noopener">Hydro-Lines repository</a>
+    <a href="https://github.com/nigelrmccoy-oss/swo-pipelines" target="_blank" rel="noopener">SWO Pipelines repository</a>
+  `;
+}
+
 window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, version: '0.4.0' };
 function layout() { const h = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; document.querySelector('main').style.top = h + 'px'; fp.style.top = document.getElementById('homePanel').style.top = (h + 8) + 'px'; }
 window.addEventListener('resize', layout); layout(); new ResizeObserver(layout).observe(document.getElementById('kpis'));
