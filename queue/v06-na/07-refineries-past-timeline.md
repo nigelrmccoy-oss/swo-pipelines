@@ -8,7 +8,7 @@ title: SWO v06 07: past refineries and timeline slider
 ---
 # SWO v06 07 · Past refineries and timeline slider
 
-Depends on: prompt 06 (current refineries). Repo `/home/nig/swo-pipelines`, branch `gamecoder/v06-na-expansion`. Add closed, idle, converted, and never-operated plants, plus a year slider.
+Depends on: prompt 06 (current refineries). Repo `/home/nig/swo-pipelines`, branch `gamecoder/v06-na-expansion`. Add a dedicated toggleable **Old refineries** layer (closed, idle, converted, and never-operated plants, all of North America), plus a year slider.
 
 ## Queue priority (read this first)
 This prompt is **lowest priority**. Run it only after all other queued nigian work is done, including the v0.5 SWO pack (`zzz-swo-v05-*`), Hydro-Lines, TTC Sim, Nig Drives, ION LRT, and anything else already in `/mnt/240G/ai/coder/queue/pending/`. Pending copies of this pack must be named `zzz-swo-v06-NN-*.md` so they sort after `zzz-swo-v05-*`.
@@ -19,7 +19,11 @@ Cap any run at 15 minutes. On the cap, stop and report pass/fail plus partial fi
 
 
 ## Goal
-A sourced history of **former and converted** North American refineries, with closure or conversion year, last-operation date when published, capacity, and a **timeline slider** that shows which plants were operating in a chosen year. Every plant has a source. No inferred years.
+A sourced history of **former and converted** North American refineries, plus a dedicated, toggleable map layer named **Old refineries**, separate from the operating-refineries layer in prompt 06.
+
+The **Old refineries** layer covers **all of North America** (US, Canada, Mexico). Each site must show at least: **closure (or conversion) year**, **current site use** (for example terminal, renewable-diesel plant, petrochemical plant, vacant, redeveloped, or “unknown — no public use found” with the search date), and a **source URL**. Also keep last-operation date, historic operator, and capacity when published.
+
+A **timeline slider** may filter this layer (and/or a combined historical view) so that a chosen year shows which plants were still refining then. Operating plants from prompt 06 stay on the operating layer even if they have a long history (e.g. Suncor Sarnia, Suncor Montreal). Converted plants (EIA Table 13 footnote d, renewable diesel) belong on **Old refineries** (or a clearly labelled converted subset of that layer), not on the operating-refinery layer. Every plant has a source. No inferred years.
 
 ## Data
 - EIA Table 13 (Refinery Capacity 2026): https://www.eia.gov/petroleum/refinerycapacity/table13.pdf — U.S. (plus PR and USVI) plants permanently shut down between 1 Jan 1990 and 1 Jan 2026. Public domain. Official fields: operator, city/state, atmospheric crude capacity (bbl/cd), downstream charge capacity (bbl/sd), date of last operation, shutdown date. U.S. total atmospheric capacity on the table: 3,550,327 bbl/cd. Footnotes: (a) still operating as other than a refinery; (b) asphalt continued later; (c) never operated; **(d) converted to a renewable diesel plant**. Source: EIA-810 and EIA-820. Geocode from public sources (HIFLD / NACEI / OSM / city); mark coordinates ESTIMATE when only a city is published.
@@ -31,16 +35,18 @@ A sourced history of **former and converted** North American refineries, with cl
 Statuses: operating (from prompt 06), idle, closed, converted (including renewable diesel), never-operated. Each with year and URL.
 
 ## Steps
-1. Build `data/` derived JSON (licence-clean, compact) of past / converted plants with sources[]. Do not commit a scanned PDF if the parsed table + source URL will do.
-2. UI: a year slider (range covering the sourced years, at least 1990–2026 for the EIA table, and earlier if you added sourced pre-1990 plants). At year Y, show plants whose public in-service / last-operation / shutdown dates say they existed then. Label converted plants clearly.
-3. Pick UI shows shutdown or conversion date, last operation, capacity, footnote meaning, and source links.
-4. Tests: a Table 13 plant is closed after its shutdown year and not shown as operating; a footnote (d) plant is converted, not a mystery; slider fixture does not hit the network.
-5. Update `docs/datasets.md`.
+1. Build `data/` derived JSON (licence-clean, compact) of past / converted plants with sources[], closure or conversion year, and current site use. Do not commit a scanned PDF if the parsed table + source URL will do. Include Canadian and Mexican closures from the sources above, and the Montreal East / Petrosar-history sites that prompts 08b and 08c will refine — it is OK if 08b/08c later add footprints; this prompt must still create the NA-wide layer.
+2. Add a dedicated, independently toggleable legend entry **Old refineries**, visually distinct from the prompt 06 operating layer. Do not mix closed and operating plants on one layer.
+3. UI: a year slider (range covering the sourced years, at least 1990–2026 for the EIA table, and earlier if you added sourced pre-1990 plants, including the 1980s Montreal East closures). At year Y, show plants whose public in-service / last-operation / shutdown dates say they existed then. Label converted plants clearly.
+4. Pick UI shows shutdown or conversion year, last operation, **current site use**, capacity, footnote meaning, and source links.
+5. Tests: a Table 13 plant is closed after its shutdown year and is not on the operating layer; a footnote (d) plant is converted, not a mystery; the Old refineries toggle hides the layer; slider fixture does not hit the network; a fixture site has closure year, current use, and a source URL.
+6. Update `docs/datasets.md`.
 
 ## Acceptance
+- A dedicated **Old refineries** toggle exists and is separate from operating refineries. Every visible old site has a closure or conversion year, a current site use, and a source.
 - Slider changes the visible set using sourced dates only.
 - US Table 13 plants are represented (coordinates may be city-level ESTIMATE).
-- At least the confirmed Canadian closures above are present if the source page still lists them, plus any further sourced CA/MX plants you had time to add (list leftovers).
+- At least the confirmed Canadian closures above are present if the source page still lists them, plus any further sourced CA/MX plants you had time to add (list leftovers). Include Shell Montreal East (2010, terminal) when you can source it here; 08c will add close-zoom detail.
 - No invented closure years. Tests pass under the flock wrapper.
 
 ## Global rules

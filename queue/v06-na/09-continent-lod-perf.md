@@ -8,7 +8,7 @@ title: SWO v06 09: continent-scale LOD and frame rate
 ---
 # SWO v06 09 · Continent-scale LOD and performance
 
-Depends on: prompts 02–08 layers (use whatever has landed; degrade gracefully if a layer is still missing). Repo `/home/nig/swo-pipelines`, branch `gamecoder/v06-na-expansion`. Build on the v0.5 IndexedDB cache, disk-cache rules, and wells performance work. Do not add new data sources here except a derived LOD file you generate from data already fetched.
+Depends on: prompts 02–08, 08b and 08c layers (use whatever has landed; degrade gracefully if a layer is still missing). Account for the close-zoom Sarnia/Dawn and Montreal hub detail so continent LOD does not throw it away. Repo `/home/nig/swo-pipelines`, branch `gamecoder/v06-na-expansion`. Build on the v0.5 IndexedDB cache, disk-cache rules, and wells performance work. Do not add new data sources here except a derived LOD file you generate from data already fetched.
 
 ## Queue priority (read this first)
 This prompt is **lowest priority**. Run it only after all other queued nigian work is done, including the v0.5 SWO pack (`zzz-swo-v05-*`), Hydro-Lines, TTC Sim, Nig Drives, ION LRT, and anything else already in `/mnt/240G/ai/coder/queue/pending/`. Pending copies of this pack must be named `zzz-swo-v06-NN-*.md` so they sort after `zzz-swo-v05-*`.
