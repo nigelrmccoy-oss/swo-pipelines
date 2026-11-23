@@ -36,10 +36,22 @@ Toggleable public **compressor stations**, **pump stations**, and supporting mid
 5. Extend tests with fixtures. Update `docs/datasets.md`, including any archive that could not be fetched.
 
 ## Acceptance
-- Stations render at continent scale without inventing points.
-- HP and capacity appear only when published, otherwise omitted or ESTIMATE with a source.
-- Terminals from v0.4 are still present.
-- No AER installation shapefile and no NPMS in the repo.
+- Toggleable layers or clearly distinct legend entries for **compressor** (`#3fa7ff` points), **pump** (`#ff8c1a`), **storage** (`#c9a0ff`), **LNG**, and **processing**, plus existing v0.4 terminals (`#ffd700`).
+- No invented points, HP, or capacity. HP displays in kW with original hp in parentheses when published.
+- Faceplate lists shared fields, `hp_kW`, `pipeco` if published, and sources[]. No fences, cameras, or access roads as security features.
+- Points cluster at continent zoom and open to the **same public coordinates** at local zoom (no midpoint drift).
+- v0.4 terminals still present. Missing archive (HIFLD compressors) is documented, not faked. Tests pass under the flock wrapper.
+
+## Fields
+OSM station tags, HIFLD `cert_hp` / operator / status / source when a public archive is fetched, NACEI processing / LNG / storage attributes. Shared field schema; `hp_kW` and `capacity` only when published.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Continent: clustered icons, no per-station labels. Local: named stations. Close-zoom hubs may show footprints but no invented unit 3D. Cache-first. If a HIFLD archive cannot be fetched, OSM + NACEI still render.
+
+## Tests
+Fixtures for compressor, pump, and one terminal; HP absent unless the fixture has it; cluster test does not move coordinates; no `data/private`; toggle and sources[] asserted.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

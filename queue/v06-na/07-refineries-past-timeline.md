@@ -43,11 +43,22 @@ Statuses: operating (from prompt 06), idle, closed, converted (including renewab
 6. Update `docs/datasets.md`.
 
 ## Acceptance
-- A dedicated **Old refineries** toggle exists and is separate from operating refineries. Every visible old site has a closure or conversion year, a current site use, and a source.
-- Slider changes the visible set using sourced dates only.
-- US Table 13 plants are represented (coordinates may be city-level ESTIMATE).
-- At least the confirmed Canadian closures above are present if the source page still lists them, plus any further sourced CA/MX plants you had time to add (list leftovers). Include Shell Montreal East (2010, terminal) when you can source it here; 08c will add close-zoom detail.
-- No invented closure years. Tests pass under the flock wrapper.
+- A dedicated **Old refineries** legend toggle exists, colour `#6e6e6e`, and is **separate** from the operating layer. Toggling it off hides only old/converted/never-operated sites.
+- Every visible old site has **closure or conversion year**, **current site use**, and a **source URL** in the faceplate (plus other shared fields when published).
+- Year slider changes the visible set from sourced dates only (range at least 1990–2026, earlier if pre-1990 sites were added, including 1980s Montreal East when sourced).
+- EIA Table 13 plants are represented (city-level ESTIMATE coordinates allowed). Footnote (d) plants are converted, not operating. Shell Montreal East (2010, terminal) is included when sourced; 08c may refine the footprint later.
+- Tests pass under the flock wrapper. No invented years.
+
+## Fields
+All shared fields plus `closure_year` (or conversion year), `date_last_operation`, `current_site_use`, EIA footnote (`a`/`b`/`c`/`d`) when applicable, historic operator, historic capacity (bbl/cd, bbl/sd).
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Muted grey, optional dashed outline, distinct from gold operating refineries. Slider UI matches the dark Hydro-Lines chrome (no new light theme). Cache-first. Missing current-use becomes “unknown — no public use found” plus the search date, not a blank.
+
+## Tests
+Table 13 fixture closed after shutdown year and absent from the operating layer; footnote (d) is converted; toggle hides the layer; fixture has closure year, current use, and source URL; slider fixture is offline.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

@@ -38,10 +38,25 @@ Geometry rule: display the most detailed public centerline; store the other sour
 5. Document counts, dates and credits in `docs/datasets.md`.
 
 ## Acceptance
-- Gas layer visible at continent scale and still detailed when zoomed to a public OSM or EIA trace.
-- Attribution visible (EIA / NACEI / © OpenStreetMap contributors as applicable).
+- A toggleable **natural gas** layer covers CA / US / MX, uses the locked colour `#3fa7ff`, and has a legend swatch + working hide/show.
+- Display uses the most detailed public centerline at local zoom and a derived LOD at continent zoom; the archival full-resolution file is preserved. Existing SW Ontario OSM detail is not worse.
+- Attribution is visible (EIA / NACEI / © OpenStreetMap contributors as applicable).
 - No CER map geometry, no NPMS, no AER shapefile in the repo.
-- `tests/v06.mjs` (or the project test command you add) passes under the flock wrapper.
+- Hover and faceplate show every populated shared field plus source links. Unpublished fields are omitted. Conflicts are listed, not silently resolved.
+- At camera height > 2.5×10⁶ m, lines are display-LOD; below 2.5×10⁵ m, full public traces are visible.
+- Missing gas data file: app does not crash; legend marks the layer unavailable; no uncaught console error.
+- `tests/v06.mjs` passes under the flock wrapper: fixture corridor exists, fields and ESTIMATE preserved, toggle works, no `data/private` paths.
+
+## Fields
+Keep all published EIA fields (`typepipe`, `operator`, length, …) plus OSM `diameter`, `pressure`, `name`, `start_date`, `location`, `ref`, NACEI crossing diameter / MaxOP / volume, and CER attribute capacity / commodity when joined. Shared field schema as in the README polish spec.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Layer-specific: gas is `#3fa7ff`. Do not use crude or products colours. Continent view must meet the pack FPS budget once prompt 09 has landed; until then, do not add per-feature labels at continent scale. Cache-first reads of `data/gis` derived files; fetch tools from 01.
+
+## Tests
+Fixture with an EIA operator or an OSM way id; sources[] non-empty; diameter/pressure present only when the fixture has them; legend toggle removes the primitive/entities; `nohome_check` still passes.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

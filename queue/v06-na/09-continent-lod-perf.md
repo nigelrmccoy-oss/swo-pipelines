@@ -35,10 +35,23 @@ The globe stays interactive with North America-wide pipelines, stations, refiner
 5. Extend `tests/v06.mjs` with a non-flaky check (e.g. LOD switches with camera height in a headless fixture, or a documented Playwright smoke if the repo already uses Playwright). Kill any server you start.
 
 ## Acceptance
-- Continent view is usable; zooming in still shows unsmoothed public traces (compare against the archival file, not against a hand-drawn sketch).
+- Continent view meets the pack FPS budget on nigian's GPU (or records software-renderer numbers). Zooming in still shows unsmoothed public traces versus the archival file.
+- LOD transitions are smooth: no popping, no freeze > 500 ms, no z-fighting. Hub close-zoom from 08b/08c is not discarded.
+- Valve, station and refinery clustering does not move public coordinates.
 - v0.5 cache rules still hold. Esri is not written to disk.
-- Perf numbers are dated and labelled as measured on nigian.
+- Dated FPS figures (overview, regional, close-zoom, renderer type, window size, date, America/Toronto) are written to `docs/v06.md`.
 - Tests pass under the flock wrapper.
+
+## Fields
+No new data attributes. LOD metadata may record `lod: display|full` on derived files. Shared fields on picks must still resolve from the full-resolution record, not from a simplified line that lost attributes.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+This prompt **owns** the zoom-band implementation and the FPS budget. Keep locked colours and Hydro-Lines chrome. Cache-first tiles. If 08b/08c have not landed, degrade gracefully and say so.
+
+## Tests
+A headless or documented check that LOD switches with camera height; pick at close zoom still has sources[]; optional Playwright fly from `#view=na` to `#view=sarnia` with no exception; servers killed.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

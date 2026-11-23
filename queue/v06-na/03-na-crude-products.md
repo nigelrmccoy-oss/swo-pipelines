@@ -36,10 +36,22 @@ Toggleable **crude oil trunk** and **petroleum products** layers for CA / US / M
 4. Update `docs/datasets.md`.
 
 ## Acceptance
-- Both layers render across North America and remain detailed at high zoom on a public trace.
-- Existing SW Ontario / Line 5 detail is not regressed.
-- Attribution and licence rules as in the sources file.
-- Tests pass under the flock wrapper. No restricted geometries committed.
+- Separate toggleable **crude** (`#e04040`) and **products** (`#2ecc71`) layers, each with a legend swatch and working hide/show, covering CA / US / MX.
+- Full public traces at local zoom; display-LOD at continent zoom; archival files unsmoothed. Line 5 and other v0.4 research-grade routes are not dropped or replaced by a worse schematic.
+- Faceplate shows capacity in bbl/d when published, diameter in mm (inches in parentheses if that is how the source published it), MAOP/pressure only if published, plus sources[] and conflicts[].
+- ESTIMATE / schematic legs stay dashed (existing convention).
+- Missing file does not crash the app. Tests pass under the flock wrapper. No restricted geometries committed.
+
+## Fields
+EIA `opername` / `pipename` / length, OSM substance and all public tags, NACEI liquids crossing diameter / MaxOP / volume, CER attributes by name. Shared field schema as in the README polish spec.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Crude and products must stay visually distinct from each other and from gas (`#3fa7ff`) and HGL (`#ff4fd8`). Zoom bands as in the pack table. Cache-first derived files; no invented direction or capacity.
+
+## Tests
+Fixtures for both product classes; Line 5 (or a documented stand-in fixture) still present; toggles independent; ESTIMATE dash style asserted if the fixture is schematic; sources[] required.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

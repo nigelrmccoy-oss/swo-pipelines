@@ -35,10 +35,22 @@ Players can follow **public product flow** on the NA layers and inspect **public
 5. Update `docs/datasets.md`.
 
 ## Acceptance
-- Public incidents display with sources; no NPMS GIS.
-- Flow does not invent direction or volumes.
-- Previous tour / Line 5 behaviour is not regressed.
+- Toggleable **incidents** layer (`#ff4d4d`) with sources on every event (PHMSA CSV or CER incident file). No NPMS GIS.
+- Flow animation uses published direction / from-to / product only; if unknown, no fake arrow and no invented volume.
+- Line 5 / Great Lakes Tunnel tour beats still work. A short `#tour` or documented deeplink can also visit a public US corridor and a public Canadian one.
+- Year/commodity filters, if present, do not break the legend. Faceplate lists published incident fields and the source URL.
 - Tests pass under the flock wrapper. Servers stopped.
+
+## Fields
+Incident: date, operator, commodity, location, published volumes/numbers, approximate-location flag when the source says so, `sources[]`. Flow segments: product, direction only if published. Shared field schema on the underlying pipelines.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Incidents cluster at continent zoom; individual points at regional/local. Flow shaders must not tank the FPS budget (measure a 8 s sample with flow on). Cache-first incident JSON. Missing CSV: banner, no crash.
+
+## Tests
+Fixture incidents render with sources[]; a fixture with no published direction has no arrow; Line 5 tour hook still present; no `data/private`; toggle works.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

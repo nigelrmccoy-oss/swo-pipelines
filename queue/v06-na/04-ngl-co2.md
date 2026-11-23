@@ -35,9 +35,20 @@ Toggleable **HGL / NGL** layer, and a **CO2** layer built only from public, redi
 4. Update `docs/datasets.md`.
 
 ## Acceptance
-- HGL/NGL layer is present and sourced.
-- CO2 is either a clearly labelled approximate public-map layer, or explicitly dropped with a reason.
-- No NPMS GIS in the repo. Tests pass under the flock wrapper.
+- Toggleable **HGL/NGL** layer in `#ff4fd8` with legend + hide/show, sourced (EIA 133-feature layer and OSM tags).
+- **CO2** is either a clearly labelled approximate public-map layer in `#48c9b0` (PHMSA 2023 digitization caveat in the faceplate) or explicitly dropped in `docs/datasets.md` with a reason. If present, it has a legend entry.
+- No NPMS GIS in the repo. Hover/faceplate lists shared fields and sources. Missing file does not crash. Tests pass under the flock wrapper.
+
+## Fields
+EIA HGL attributes; OSM NGL/LPG/propane/butane/ethane/ethylene tags; CO2 `id`, `type`, `length` plus OSM CO2 tags; `sources[]`, `conflicts[]`, and an `approximate_geometry` flag on digitized CO2. Shared field schema as in the README polish spec.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+CO2 teal `#48c9b0` must not be reused for gas or products. Digitized CO2 should not be drawn sharper than the archival gas/crude traces in a way that implies survey grade. Cache-first; do not fetch NPMS.
+
+## Tests
+HGL fixture with sources[]; CO2 fixture or a documented skip; colour tokens exported or asserted; toggle works; no NPMS URL in committed data files.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

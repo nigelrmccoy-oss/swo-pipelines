@@ -39,9 +39,21 @@ Do not mark a NACEI 2017 plant as still operating if EIA 2026 or a later public 
 5. Update `docs/datasets.md`.
 
 ## Acceptance
-- Operating refineries visible across CA / US / MX with sourced capacities.
-- 2017-only plants that later closed are not shown as operating.
-- No security details. Tests pass under the flock wrapper.
+- Toggleable **operating refineries** layer (`#ffd700`), separate from Old refineries (prompt 07). At least one sourced US, Canadian, and Mexican operating plant in fixtures or live data.
+- 2017-only NACEI plants that later closed are **not** shown as operating.
+- Faceplate: name, operator, country, type, atmospheric and other public capacities (bbl/cd or bbl/d, plus metric), status=operating, sources[], conflicts[] (e.g. EIA 2026 vs NACEI 2017). Coordinates ESTIMATE when only city-level.
+- Labels appear from the regional zoom band down; continent view is clustered or major-only. Missing file does not crash. Tests pass under the flock wrapper.
+
+## Fields
+EIA Table 3 / `refcap26.xlsx` capacities, HIFLD/PEDP location attributes, NACEI AD_Mbpd and unit capacities (Mb/d and km³/d), OSM tags. Shared field schema. No `closure_year` on this layer.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Do not use the muted old-refinery grey `#6e6e6e` for operating plants. Cache-first. No security layouts.
+
+## Tests
+US / CA / MX fixtures on the operating layer; a known-closed plant is absent; capacity fields and sources[] present; toggle works.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

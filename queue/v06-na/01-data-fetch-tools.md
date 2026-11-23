@@ -36,11 +36,21 @@ One reusable, licence-aware fetch path for the rest of this pack. Full-resolutio
 6. Extend `docs/datasets.md` with a v0.6 section describing the tools and the licence rules. Do not bulk-download every layer in this prompt if time is tight: land the tools, run a **small smoke fetch** (for example one EIA layer count/page and one Overpass bbox) under the flock/timeout wrapper, and leave full pulls to prompts 02–08.
 
 ## Acceptance
-- `tools/fetch_eia.py --help` (or documented flags) can refetch an EIA layer without the old simplify.
-- Overpass helper hits local interpreter first (unit or a dry-run log).
+- `tools/fetch_eia.py` can refetch an EIA layer at **full public resolution** (no `maxAllowableOffset`; optional `--lod` writes a separate display file only).
+- Overpass helper tries `http://127.0.0.1:12346/api/interpreter` first (unit or dry-run log). Public mirrors are fallback. Three missed tiles stops the batch and reports remainder.
 - `.gitignore` includes `data/ref/na_raw/`.
-- `docs/datasets.md` states the dropped sources (NPMS GIS, CER map geometry, AER shapefile in the public repo).
-- No files under `data/private/` are touched. No globe UI yet.
+- `docs/datasets.md` states the dropped sources (NPMS GIS, CER Interactive Map centerlines, AER shapefile in the public repo).
+- Every written FeatureCollection has `source_url`, `license`, `retrieved`, and attribution; every feature can carry the shared fields listed in the pack polish spec (omit unpublished fields; never invent).
+- Re-running a fetch without `--refresh` does not re-download when a good output already exists (cache-first). A forced network error leaves the last good file in place.
+- No files under `data/private/` are touched. No globe UI in this prompt.
+- Tests: a small unit or smoke (mocked HTTP or a recorded fixture) covers local-Overpass-first, skip-if-exists, and metadata stamps. No live continent pull is required for the test.
+
+## Fields, zoom, visual, performance, errors
+This prompt has no map UI. It must still emit the **shared feature fields** in the pack polish spec so later layers can fill hover and faceplate panels. Display-LOD files, if written, are only for the continent height band; the archival file stays full resolution.
+
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Error handling: skip existing outputs unless `--refresh`; on HTTP/Overpass failure keep the last good file, log to a file (not only stderr), and fail hard only if nothing usable remains. User-Agent identifies this project. Cap runs with flock/timeout. Do not write Esri imagery to disk.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

@@ -76,11 +76,24 @@ At local camera heights, extrude or instanced-mesh **OSM** `building=*`, `landus
 6. Update `docs/datasets.md` and a short `docs/v06.md` hub section.
 
 ## Acceptance
-- Close zoom on Sarnia and Dawn shows OSM-grade traces and tanks, not schematic waypoints from `docs/research.md`.
-- Dawn and Tecumseh published capacities are visible with the 2026-10-01 (or newer) source; named pools are only those found in public filings.
-- Keyera/Plains operator is dated. Petrosar is explained as NOVA Corunna history, not a duplicate open refinery.
+- Close zoom on Sarnia and Dawn shows OSM-grade traces, tanks and (where mapped) building footprints, not schematic waypoints from `docs/research.md`.
+- Dawn and Tecumseh published capacities are visible with the 2026-10-01 (or newer) source; named pools appear only when a public filing names them.
+- Keyera/Plains operator is dated. Petrosar is NOVA Corunna history, not a duplicate open refinery.
 - Lake Erie does not show invented gathering lines.
-- Tests pass under the flock wrapper. Servers stopped.
+- Locked colours and Hydro-Lines chrome are used. Labels are decluttered at close zoom (no pile-ups over Chemical Valley). Faceplate lists every populated shared field plus sources.
+- 3D tanks/flares/units appear only from OSM or a cited public footprint. No z-fighting with the terrain or pipelines.
+- A `#view=sarnia` (existing) and a Dawn view or deeplink work. Missing optional archives do not crash. Tests pass under the flock wrapper. Servers stopped.
+
+## Fields
+Shared schema plus, for storage: total / base / working PJ, injection and withdrawal GJ/d, pool name as published, filing URL and date; for stations: `hp_kW`; for plants: capacity in bbl/d or published chemical rates. ESTIMATE on city-level or stale 2016 NGL figures.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Close-zoom band (< 4×10⁴ m) is the quality target for this prompt. Continent view may stay simple until prompt 09. Meet the close-zoom FPS budget if a GPU is presenting, or record software FPS. Cache-first local Overpass tiles. No security features.
+
+## Tests
+Fixtures: Imperial, Suncor, Shell, Dawn and Tecumseh aggregates, at least one named OEB pool; ESTIMATE preserved; no interpolated valves; no `data/private`; deeplink or camera helper for Sarnia/Dawn.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

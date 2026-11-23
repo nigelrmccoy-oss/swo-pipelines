@@ -43,10 +43,22 @@ If, after the OSM pull and a licence-clean regulator search, the public point se
 5. Update `docs/datasets.md` with counts, date, and the no-interpolation rule.
 
 ## Acceptance
-- Valve layer contains only pre-existing public points, each with a source.
-- ODbL credit is visible when OSM is used.
-- No interpolated points, no NPMS, no AER installations, no security details.
+- Toggleable **public valve sites** layer contains only pre-existing public points (OSM `pipeline=valve` and licence-clean regulator points), each with a source URL or OSM permalink and ODbL credit when OSM.
+- No interpolated, spaced, or inferred points. `pipeline=marker` is not classified as a valve (optional separate “markers, not valves” overlay only if clearly labelled).
+- No NPMS, no AER installations, no security details in the UI.
+- Continent / regional: hidden or clustered; close-zoom: individual points at the **same** public coordinates. Faceplate lists public tags (`valve`, `location`, `diameter`, `operator`, `ref`, `start_date`, …) and sources.
 - Tests pass under the flock wrapper.
+
+## Fields
+Shared fields plus OSM `valve` (mechanism), `location`, `diameter`, `operator`, `manufacturer`, `ref`, `start_date`, `turn_to_close`, `osm_id`. No security fields.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Small white/light-grey points with a dark outline — not a new product colour. Heavy clustering above 2.5×10⁵ m so the globe stays usable. Cache-first Overpass tiles; 3-miss cooldown. Sparse regions stay sparse.
+
+## Tests
+Fixture OSM node id appears; a test fails if any generator places valves by spacing or milepost; toggle and sources[] asserted; privacy grep still clean.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).

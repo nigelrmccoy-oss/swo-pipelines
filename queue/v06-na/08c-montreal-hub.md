@@ -67,10 +67,21 @@ Same rule as 08b: extrude OSM buildings, industrial landuse, `man_made=storage_t
 
 ## Acceptance
 - Montreal East at close zoom uses OSM-grade tanks and plant footprints, not only v0.3 waypoints.
-- Old refineries are on the dedicated prompt 07 layer, with closure year, current use, and a source, including Shell 2010 and the 1980s plants you could source.
-- PMPL status matches a dated CER (or equally official) source, with deactivations and history in the pick UI.
-- Line 9 / Trans-Northern / Saint-Laurent are improved where public traces exist; remaining gaps are labelled ESTIMATE.
-- Tests pass under the flock wrapper. Servers stopped.
+- Operating Suncor is on the operating-refinery layer, not Old refineries. Shell 2010 appears on Old refineries with current use “terminal” (or the confirmed public use) and a source. At least one 1980s closed plant is sourced, with date conflicts recorded where they exist.
+- PMPL status matches a dated CER (or equally official) source; 24-inch vs deactivated 12- and 18-inch laterals are in the faceplate; 2016 “shutdown” press is conflict-noted if it disagrees.
+- Line 9 / Trans-Northern / Saint-Laurent are improved where public traces exist; remaining gaps are dashed ESTIMATE.
+- `#view=mtl` still works. Labels decluttered. 3D only from OSM or cited public footprints. No z-fighting. Tests pass under the flock wrapper. Servers stopped.
+
+## Fields
+Shared schema plus PMPL segment status (operating/deactivated, year), Line 9 direction/history, Suncor capacity with conflict note (157,000 vs older 137,000 bbl/d), `current_site_use` on old sites, Pipeline Saint-Laurent / Lévis link attributes when published.
+
+## Zoom, visual, performance, errors
+Follow the pack polish spec in `queue/v06-na/README.md` (shared fields, zoom bands, Hydro-Lines chrome and locked colours, FPS budget, cache-first errors).
+
+Close-zoom band is the quality target. Use locked colours (crude, products, gas, old-refinery grey, terminal gold). Cache-first. Prefer CER over conflicting press, but keep the conflict in the faceplate.
+
+## Tests
+Suncor operating and not on Old refineries; Shell 2010 + current use; one 1983-era plant; PMPL laterals documented; no `data/private`; no interpolated valves; mtl deeplink still works.
 
 ## Global rules
 - Public sources only. Every new or changed claim needs a sources-file entry with a URL and date (`docs/datasets.md` and/or the fetch metadata).
