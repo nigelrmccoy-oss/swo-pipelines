@@ -53,10 +53,10 @@
    "radius_m": 10000,
    "region": "Hubs - Western Canada",
    "capacity": {
-    "text": "761,600 m3 (4.79 million bbl), 29 tanks, at the Enbridge Edmonton Terminal",
+    "text": "761,600 m3 (4.79 million bbl), 29 tanks, at the Enbridge Edmonton Terminal (2006 CER application); Oil Sands Magazine lists Enbridge Edmonton at 13.11 million bbl (2025). Sources disagree.",
     "m3": 761600,
-    "basis": "sourced: regulator filing",
-    "as_of": "2006 CER application",
+    "basis": "sourced: regulator filing (2006) vs operator trade press (2025)",
+    "as_of": "2006 CER application; 2025 Oil Sands Magazine",
     "note": "Older regulator figure for Enbridge only. Oil Sands Magazine lists Enbridge Edmonton at 13.11 million bbl: the sources disagree (newer tankage?), so treat as uncertain.",
     "sources": [
      "https://docs2.cer-rec.gc.ca/ll-eng/llisapi.dll/Open/396038",
@@ -74,10 +74,10 @@
    "radius_m": 8000,
    "region": "Great Lakes (US)",
    "capacity": {
-    "text": "about 12 million bbl (current Enbridge page); an older Enbridge handout gives 13.0 million bbl shell and 45 tanks",
+    "text": "about 12 million bbl (current Enbridge page, 2025); an older Enbridge handout gives 13.0 million bbl shell and 45 tanks (undated handout).",
     "bbl": 12000000,
-    "basis": "sourced: operator",
-    "as_of": "current page (older handout differs)",
+    "basis": "sourced: operator (current 12 million bbl, historical 13 million bbl)",
+    "as_of": "2025 Enbridge page; undated older handout",
     "sources": [
      "https://www.enbridge.com/projects-and-infrastructure/public-awareness/enbridge-in-wisconsin/superior-terminal"
     ]
@@ -175,10 +175,10 @@
    "radius_m": 2800,
    "region": "Eastern Seaboard - NY Harbor",
    "capacity": {
-    "text": "12.5 million bbl across 392 tanks (IMTT terminal page); historically about 16 million bbl before consolidation",
+    "text": "12.5 million bbl across 392 tanks (IMTT terminal page, 2025); historically about 16 million bbl before consolidation (IMTT consolidation page / 2021 sustainability report).",
     "bbl": 12500000,
-    "basis": "sourced: operator",
-    "as_of": "current IMTT page",
+    "basis": "sourced: operator (current 12.5 million bbl, historical 16 million bbl)",
+    "as_of": "2025 IMTT terminal page; 2021 IMTT sustainability report",
     "sources": [
      "https://imtt.com/terminals/bayonne-nj/",
      "https://imtt.com/consolidation-of-nj-operations/",
