@@ -52,7 +52,18 @@ for h in CUR:
     if "bbl" in cap and "m3" not in cap: cap["m3"] = cap["bbl"] / BBL
     cap["bbl"] = round(cap["bbl"]) if cap.get("bbl") else None; cap["m3"] = round(cap["m3"])
     if h["kind"] == "lng": cap["bbl"] = None  # gas-equivalent m3, not liquid barrels
+    # Handle multiple capacity figures when sources disagree
+    if "alternate" in cap:
+        alt = dict(cap["alternate"])
+        if "m3" in alt and "bbl" not in alt: alt["bbl"] = alt["m3"] * BBL
+        if "bbl" in alt and "m3" not in alt: alt["m3"] = alt["bbl"] / BBL
+        alt["bbl"] = round(alt["bbl"]) if alt.get("bbl") else None; alt["m3"] = round(alt["m3"])
+        cap["alternate"] = alt
     t = dict(id=h["id"], name=h["name"], kind=h["kind"], operator=h["operator"], hub=True, region=h["region"], capacity=cap, regas=h.get("regas"), note=h.get("note"), sources=list(cap["sources"]))
+    # Add alternate capacity if present
+    if "alternate" in cap:
+        t["capacity"]["alternate"] = cap["alternate"]
+        t["sources"].extend(cap["alternate"]["sources"])
     if cs:
         V = sum(CL["clusters"][i]["est_volume_m3"] for i in cs); w = [CL["clusters"][i]["est_volume_m3"] for i in cs]
         t.update(lat=round(sum(CL["clusters"][i]["lat"] * x for i, x in zip(cs, w)) / sum(w), 5), lon=round(sum(CL["clusters"][i]["lon"] * x for i, x in zip(cs, w)) / sum(w), 5),
