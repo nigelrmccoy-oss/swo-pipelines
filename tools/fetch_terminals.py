@@ -8,7 +8,7 @@ import json, math, os, sys, time, urllib.parse, urllib.request, datetime, hashli
 os.makedirs("data/ref/tanks_raw", exist_ok=True)
 TODAY = datetime.date.today().isoformat(); UA = {"User-Agent": "swo-pipelines/0.4 (personal research)"}
 EIA = "https://services7.arcgis.com/p4qwkH3IF5hxHqd7/ArcGIS/rest/services/OilGasInfrastructure/FeatureServer"
-OVS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+OVS = [ "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 def jget(url, params):
     for k in range(5):
         try: return json.load(urllib.request.urlopen(urllib.request.Request(url + "?" + urllib.parse.urlencode(params), headers=UA), timeout=120))
