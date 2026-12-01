@@ -60,16 +60,28 @@ export function createV04(ctx) {
     viewer.camera.moveEnd.addEventListener(schedule); viewer.camera.percentageChanged = 0.1; viewer.camera.changed.addEventListener(schedule);
   }
   const colT = WELL_T.map(([, c]) => C.Color.fromCssColorString(c)), colS = S_ALPHA;
+  let lastViewBox = null;
   function schedule() { if (!W.on) return; clearTimeout(W.timer); W.timer = setTimeout(rebuild, 120); }
   function viewBox() {
     const h = viewer.camera.positionCartographic.height; let r; try { r = h < 2.5e6 ? viewer.camera.computeViewRectangle(viewer.scene.globe.ellipsoid) : null; } catch { r = null; }
     const d = C.Math.toDegrees; if (!r) return [-180, -90, 180, 90];
-    const pad = 0.1 * Math.max(r.east - r.west, r.north - r.south); return [d(r.west - pad), d(r.south - pad), d(r.east + pad), d(r.north + pad)];
+    const pad = 0.1 * Math.max(r.east - r.west, r.north - r.south); const box = [d(r.west - pad), d(r.south - pad), d(r.east + pad), d(r.north + pad)];
+    if (lastViewBox && lastViewBox.every((v, i) => Math.abs(v - box[i]) < 0.01)) return lastViewBox;
+    lastViewBox = box; return box;
   }
   function rebuild() {
     if (!W.on || !W.regions.length) return; ensurePrims(); const t0 = performance.now();
+    const [w, s, e, n] = viewBox();
+    // Skip rebuild if view hasn't changed significantly and layer is already showing correct mode
+    if (lastViewBox && W.shown.mode !== 'none' && W.shown.n > 0) {
+      const [lw, ls, le, ln] = lastViewBox;
+      if (Math.abs(w - lw) < 0.01 && Math.abs(s - ls) < 0.01 &&
+          Math.abs(e - le) < 0.01 && Mathabs(n - ln) < 0.01) {
+        return;
+      }
+    }
     W.pts.removeAll(); W.cl.removeAll(); W.lab.removeAll();
-    const [w, s, e, n] = viewBox(); const sel = []; let N = 0;
+    const sel = []; let N = 0;
     for (let k = 0; k < W.regions.length; k++) {
       const R = W.regions[k]; if (!R) continue; const { i32, u8, u16, tc, sc } = R;
       for (let i = 0; i < R.n; i++) {
@@ -92,11 +104,13 @@ export function createV04(ctx) {
         let g = M.get(key); if (!g) M.set(key, g = { n: 0, x: 0, y: 0, t: new Array(6).fill(0), s: new Array(6).fill(0), gx: Math.floor(lon / cell), gy: Math.floor(lat / cell) }); g.n++; g.x += lon; g.y += lat; g.t[sel[q + 2]]++; g.s[sel[q + 3]]++;
       }
       const arr = [...M.values()].sort((a, b) => b.n - a.n);
+      // Cap labels to top 150 clusters for performance
+      const labelLimit = Math.min(150, arr.length);
       arr.forEach((g, j) => {
         let best = 0; for (let t = 1; t < 6; t++) if (g.t[t] > g.t[best]) best = t;
         const sz = Math.min(30, 8 + 5 * Math.log10(g.n)), rect = C.Rectangle.fromDegrees(g.gx * cell, g.gy * cell, (g.gx + 1) * cell, (g.gy + 1) * cell);
         W.cl.add({ position: C.Cartesian3.fromDegrees(g.x / g.n, g.y / g.n, 0), pixelSize: sz, color: colT[best].withAlpha(0.8), outlineColor: C.Color.WHITE, outlineWidth: 1.5, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { swo: { kind: 'wellcluster', n: g.n, t: g.t, s: g.s, rect, cell } } });
-        if (j < 250 && g.n >= 5) W.lab.add({ position: C.Cartesian3.fromDegrees(g.x / g.n, g.y / g.n, 0), text: g.n >= 1000 ? (g.n / 1000).toFixed(g.n >= 10000 ? 0 : 1) + 'k' : String(g.n), font: '11px system-ui', fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin: C.VerticalOrigin.CENTER, horizontalOrigin: C.HorizontalOrigin.CENTER, pixelOffset: new C.Cartesian2(0, 0), disableDepthTestDistance: Number.POSITIVE_INFINITY });
+        if (j < labelLimit && g.n >= 5) W.lab.add({ position: C.Cartesian3.fromDegrees(g.x / g.n, g.y / g.n, 0), text: g.n >= 1000 ? (g.n / 1000).toFixed(g.n >= 10000 ? 0 : 1) + 'k' : String(g.n), font: '11px system-ui', fillColor: C.Color.WHITE, outlineColor: C.Color.BLACK, outlineWidth: 3, style: C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin: C.VerticalOrigin.CENTER, horizontalOrigin: C.HorizontalOrigin.CENTER, pixelOffset: new C.Cartesian2(0, 0), disableDepthTestDistance: Number.POSITIVE_INFINITY });
       });
       W.shown = { mode: 'clusters', n: N, drawn: arr.length, cell };
     }
