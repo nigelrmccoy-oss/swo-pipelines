@@ -72,14 +72,6 @@ export function createV04(ctx) {
   function rebuild() {
     if (!W.on || !W.regions.length) return; ensurePrims(); const t0 = performance.now();
     const [w, s, e, n] = viewBox();
-    // Skip rebuild if view hasn't changed significantly and layer is already showing correct mode
-    if (lastViewBox && W.shown.mode !== 'none' && W.shown.n > 0) {
-      const [lw, ls, le, ln] = lastViewBox;
-      if (Math.abs(w - lw) < 0.01 && Math.abs(s - ls) < 0.01 &&
-          Math.abs(e - le) < 0.01 && Mathabs(n - ln) < 0.01) {
-        return;
-      }
-    }
     W.pts.removeAll(); W.cl.removeAll(); W.lab.removeAll();
     const sel = []; let N = 0;
     for (let k = 0; k < W.regions.length; k++) {
