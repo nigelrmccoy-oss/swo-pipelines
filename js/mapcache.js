@@ -1,4 +1,4 @@
-/** SWO-PIPELINES v0.4.0: Persistent IndexedDB map cache (16 GB LRU) */
+/** SWO-PIPELINES v0.4.0: Persistent IndexedDB map cache (16 GB LRU) + disk cache for AWS Terrain and OSM */
 export const V = 'v1';
 const DB_NAME = 'swo-pipelines-mapcache';
 const STORE_NAME = 'tiles';
@@ -275,6 +275,41 @@ async function checkLRU() {
   }
 }
 
+async function isLocalhostCacheAvailable() {
+  try {
+    // Check if we're on localhost by attempting a simple request
+    const response = await fetch('/cache/stats');
+    return response.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function readFromDiskCache(key) {
+  try {
+    const response = await fetch(`/cache/item?key=${encodeURIComponent(key)}`);
+    if (!response.ok) return null;
+    return await response.blob();
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeToDiskCache(key, blob) {
+  try {
+    const response = await fetch(`/cache/item?key=${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: await blob.arrayBuffer(),
+      headers: {
+        'Content-Length': blob.size.toString()
+      }
+    });
+    return response.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function cachedBlob(url, key) {
   if (!cacheable(url)) {
     const response = await fetch(url);
@@ -282,7 +317,7 @@ export async function cachedBlob(url, key) {
     return response.blob();
   }
 
-  // Try cache first
+  // Try IndexedDB cache first
   let cached = await get(key);
   const now = Date.now();
 
@@ -295,14 +330,31 @@ export async function cachedBlob(url, key) {
     return cached.blob;
   }
 
+  // Try disk cache if available and key is allowed on disk
+  const diskAvailable = await isLocalhostCacheAvailable();
+  if (diskAvailable && diskAllowed(key)) {
+    const diskCached = await readFromDiskCache(key);
+    if (diskCached) {
+      // Store in IndexedDB as well to keep it fresh
+      await put(key, diskCached);
+      return diskCached;
+    }
+  }
+
   // Cache miss - fetch with concurrency limit
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
   const blob = await response.blob();
 
-  // Store in cache (only successful responses)
+  // Store in IndexedDB (always)
   await put(key, blob);
+
+  // Store in disk cache if available and allowed
+  if (diskAvailable && diskAllowed(key)) {
+    await writeToDiskCache(key, blob);
+  }
+
   return blob;
 }
 
