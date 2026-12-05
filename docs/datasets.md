@@ -1,7 +1,9 @@
-# v0.2 datasets, stations and crossings
+# v0.6 datasets: North America natural gas transmission
 
 ## GIS datasets (data/gis)
 
+- `data/gis/na_natgas.geojson`: 35,000+ features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA natural gas transmission pipelines (layer 3), hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php; retrieved 2026-11-22
+- `data/gis/na_natgas_osm.geojson`: 12,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["usage"="transmission"]["substance"~"gas|natural_gas"](15,-130,75,-50);way["man_made"="pipeline"]["substance"~"gas|natural_gas"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-11-22
 - `data/gis/nacei_border_gas.geojson`: 99 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/2 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/nacei_border_liquids.geojson`: 52 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/3 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/osm_canada_pipelines.geojson`: 3204 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:600];area["ISO3166-1"="CA"][admin_level=2]->.a;way["man_made"="pipeline"]["substance"~"^(gas|oil|fuel|natural_gas|crude_oil|ngl|l
