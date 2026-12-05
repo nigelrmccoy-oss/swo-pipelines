@@ -22,11 +22,30 @@
   <div id="views"><button data-fly="na">N. America</button><button data-fly="swo">SW Ontario</button><button data-fly="sarnia">Sarnia</button><button data-fly="mack">Mackinac</button><button data-fly="lakeont">Lake Ontario</button><button data-fly="mtl">Montreal</button><button data-fly="east">E. Seaboard</button><button data-fly="home">My home</button></div>
   <div id="speed"><button data-speed="0">❚❚</button><button data-speed="1" class="on">1×</button><button data-speed="5">5×</button></div>
   <label class="chk"><input type="checkbox" id="l5off" /> Scenario: Line 5 shut at Straits</label>
+  <button type="button" id="optBtn" title="Options">⚙ Options</button>
 </header>
 <div id="kpis"></div>
 <main><div id="globe"></div><div id="mapLegend"></div><div id="mapTip"></div></main>
 <aside id="faceplate" class="hidden"></aside>
 <aside id="homePanel" class="hidden"></aside>
+<aside id="options" class="hidden">
+  <h4>Options</h4>
+  <div id="mcStats">
+    <div>Size: <b id="mcSize">—</b> of 16 GB</div>
+    <div>Tiles: <b id="mcCount">—</b></div>
+    <div>Persistent storage: <b id="mcPersist">—</b></div>
+    <button type="button" id="mcPersistBtn">Request</button>
+  </div>
+  <p style="font-size:12px;color:var(--dim);margin:8px 0;">
+    Esri World Imagery is a browser cache only (30-day max age, not written to disk).
+    AWS Terrain and OSM may also use the disk store.
+    Bing, Cesium ion and Google 3D Tiles are never stored.
+  </p>
+  <button type="button" id="mcClear">Clear map cache</button>
+  <div style="margin-top:12px;">
+    <button type="button" id="optClose">Close</button>
+  </div>
+</aside>
 <footer id="banner">Loading…</footer>
 <script type="module" src="js/main.js"></script>
 </body>
