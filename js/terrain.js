@@ -6,7 +6,7 @@ const MAXZ = 15, N = 65, cache = new Map();
 async function tile(z, x, y) {
   const k = `${z}/${x}/${y}`; if (cache.has(k)) return cache.get(k);
 
-  // Use cachedBlob with versioned key
+  // Use cachedBlob with versioned key - this now handles both IndexedDB and disk cache
   const { cachedBlob } = await import('./mapcache.js');
   const url = TERRAIN_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   const key = `v1:terrarium:${z}/${x}/${y}`;
