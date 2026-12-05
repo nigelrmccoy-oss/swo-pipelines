@@ -8,12 +8,20 @@ OVERPASS_URL = os.environ.get('OVERPASS_URL', 'http://127.0.0.1:12346/api/interp
 # Bounding box for North America (Canada, US, Mexico)
 NA_BBOX = "15,-130,75,-50"  # min_lat,min_lon,max_lat,max_lon
 
-# Query for natural gas transmission pipelines
+# Query for natural gas transmission pipelines and midstream infrastructure
 QUERY = f"""
 [out:json][timeout:120];
 (
   way["man_made"="pipeline"]["usage"="transmission"]["substance"~"gas|natural_gas"]({NA_BBOX});
   way["man_made"="pipeline"]["substance"~"gas|natural_gas"]({NA_BBOX});
+  node["man_made"="compressor_station"]({NA_BBOX});
+  node["man_made"="pumping_station"]({NA_BBOX});
+  node["pipeline"="substation"]({NA_BBOX});
+  node["man_made"="storage_tank"]({NA_BBOX});
+  node["man_made"="gasometer"]({NA_BBOX});
+  node["man_made"="processing_plant"]({NA_BBOX});
+  node["man_made"="lng_plant"]({NA_BBOX});
+  node["man_made"="lng_tank"]({NA_BBOX});
 );
 out body;
 >;
@@ -61,13 +69,40 @@ def fetch_osm_pipelines():
                     }
                 }
                 features.append(feature)
+        elif element.get('type') == 'node':
+            # Convert OSM node to GeoJSON Point
+            feature = {
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [element.get('lon'), element.get('lat')]
+                },
+                "properties": {
+                    "osm_id": element.get('id'),
+                    "osm_type": "node",
+                    "operator": element.get('tags', {}).get('operator'),
+                    "name": element.get('tags', {}).get('name'),
+                    "start_date": element.get('tags', {}).get('start_date'),
+                    "ref": element.get('tags', {}).get('ref'),
+                    "location": element.get('tags', {}).get('location'),
+                    "substance": element.get('tags', {}).get('substance'),
+                    "man_made": element.get('tags', {}).get('man_made'),
+                    "pipeline": element.get('tags', {}).get('pipeline'),
+                    "capacity": element.get('tags', {}).get('capacity'),
+                    "hp": element.get('tags', {}).get('hp'),
+                    "hp_kW": element.get('tags', {}).get('hp_kW'),
+                    "source": "OpenStreetMap",
+                    "license": "© OpenStreetMap contributors (ODbL)"
+                }
+            }
+            features.append(feature)
 
     # Save to file
     output = {
         "type": "FeatureCollection",
         "name": "na_natgas_osm",
         "source_url": OVERPASS_URL,
-        "source": "OpenStreetMap natural gas transmission pipelines",
+        "source": "OpenStreetMap natural gas transmission pipelines and midstream infrastructure",
         "license": "© OpenStreetMap contributors (ODbL)",
         "retrieved": datetime.now().strftime("%Y-%m-%d"),
         "features": features
@@ -77,7 +112,7 @@ def fetch_osm_pipelines():
     with open('data/gis/na_natgas_osm.geojson', 'w') as f:
         json.dump(output, f, separators=(',', ':'))
 
-    print(f"Saved {len(features)} OSM pipeline features to data/gis/na_natgas_osm.geojson", file=sys.stderr)
+    print(f"Saved {len(features)} OSM features to data/gis/na_natgas_osm.geojson", file=sys.stderr)
     return output
 
 if __name__ == '__main__':
