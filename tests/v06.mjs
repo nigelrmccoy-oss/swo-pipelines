@@ -97,3 +97,56 @@ test('v06: legend toggle works', async () => {
 
   expect(shown).toBe(true);
 });
+
+test('v06: gas layer has sources and attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.gas !== undefined);
+
+  const hasSources = await p.evaluate(() => {
+    const gas = window.D.layers.gas;
+    if (!gas || !gas.features) return false;
+
+    // Check that at least one feature has sources and key attributes
+    for (const f of gas.features) {
+      const props = f.properties || {};
+      const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+      const hasKeyAttrs = props.operator || props.name || props.diameter || props.pressure || props.capacity;
+      if (hasSources && hasKeyAttrs) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasSources).toBe(true);
+});
+
+test('v06: gas layer colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.gas !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const gas = window.D.layers.gas;
+    if (!gas || !gas.entities) return false;
+
+    // Check that at least one entity has the correct colour
+    for (const entity of gas.entities) {
+      const material = entity.polyline?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #3fa7ff (RGB: 63, 167, 255)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 63 && g === 167 && b === 255;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
