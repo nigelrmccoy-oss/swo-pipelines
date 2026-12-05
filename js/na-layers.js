@@ -1,0 +1,104 @@
+// North America natural gas transmission layer
+// Loads and renders EIA, OSM, NACEI and CER gas pipeline data
+// Colour: #3fa7ff (locked)
+
+const NA_GAS_COLOR = '#3fa7ff';
+const NA_GAS_OPACITY = 0.7;
+const NA_GAS_WIDTH = 2.5;
+
+// Zoom bands for LOD
+const NA_GAS_LOD = {
+  continent: 2.5e6,  // Display LOD
+  regional: 2.5e5    // Full detail
+};
+
+export async function loadNAGas(ctx) {
+  const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
+  const { entities } = viewer;
+
+  // Load datasets
+  let eiaData, osmData, naceiData, cerData;
+  try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {}
+  try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {}
+  try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
+  try { cerData = await J('data/gis/ca_cer_attributes.json'); } catch {}
+
+  // Merge and prepare features
+  const features = [];
+  if (eiaData?.features) features.push(...eiaData.features);
+  if (osmData?.features) features.push(...osmData.features);
+
+  // Add NACEI crossings as points
+  if (naceiData?.features) {
+    naceiData.features.forEach(f => {
+      const p = f.properties || {};
+      pin(`NACEI:${p.id || f.id}`, p.lon, p.lat, NA_GAS_COLOR, p.name || 'Gas crossing', {
+        kind: 'gis',
+        layer: 'na-gas',
+        props: p,
+        src: p.source_url,
+        lic: p.license
+      }, 'na-gas');
+    });
+  }
+
+  // Create polyline entities
+  const gasLines = [];
+  features.forEach(f => {
+    const g = f.geometry;
+    if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+    const p = f.properties || {};
+    const id = p.id || `na-gas-${features.indexOf(f)}`;
+    const name = p.name || p.operator || id;
+    const src = p.source_url || f.source_url;
+    const lic = p.license || f.license;
+
+    const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+    const entity = entities.add({
+      id: `NA-GAS:${id}`,
+      polyline: {
+        positions,
+        width: NA_GAS_WIDTH,
+        material: C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY),
+        clampToGround: true
+      }
+    });
+
+    entity.swo = {
+      kind: 'gis',
+      layer: 'na-gas',
+      props: p,
+      src,
+      lic,
+      name,
+      operator: p.operator,
+      product: p.product || 'natural gas',
+      diameter: p.diameter,
+      pressure: p.pressure,
+      capacity: p.capacity,
+      start_date: p.start_date,
+      retired: p.retired,
+      length: p.length,
+      sources: [src].filter(Boolean)
+    };
+
+    gasLines.push(entity);
+    add('na-gas', entity);
+  });
+
+  return {
+    entities: gasLines,
+    info: {
+      features: features.length,
+      eia: eiaData?.features?.length || 0,
+      osm: osmData?.features?.length || 0,
+      nacei: naceiData?.features?.length || 0
+    }
+  };
+}
+
+// Legend HTML for NA gas layer
+export function naGasLegend() {
+  return `<div data-c="na-gas"><i style="background:${NA_GAS_COLOR}"></i><label><input type="checkbox" checked> Natural gas transmission</label></div>`;
+}

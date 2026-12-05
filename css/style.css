@@ -54,3 +54,6 @@ main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
   #kpis { gap:2px 14px; padding:2px 8px; font-size:11px; line-height:1.25; max-height:34px; overflow:hidden; }
   #search { width:170px; }
 }
+
+/* v0.6: North America gas transmission layer */
+#mapLegend div[data-c="na-gas"] i { background:#3fa7ff; }
