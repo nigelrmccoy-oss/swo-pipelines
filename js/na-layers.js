@@ -21,10 +21,10 @@ export async function loadNAGas(ctx) {
   const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
   const { entities } = viewer;
 
-  // Load datasets
+  // Load datasets - prefer snapped versions when available
   let eiaData, osmData, naceiData, cerData, refineryData;
-  try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {}
-  try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {}
+  try { eiaData = await J('data/gis/snapped/us_natgas.geojson'); } catch { try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {} }
+  try { osmData = await J('data/gis/snapped/na_osm_gas.geojson'); } catch { try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {} }
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
   try { cerData = await J('data/gis/ca_cer_attributes.json'); } catch {}
   try { refineryData = await J('data/refineries.json'); } catch {}
@@ -75,13 +75,23 @@ export async function loadNAGas(ctx) {
     const src = p.source_url || f.source_url;
     const lic = p.license || f.license;
 
+    // Determine material based on accuracy
+    const accuracy = p.accuracy || (p.source_url?.includes('openstreetmap') ? 'osm' : 'estimate');
+    const isDashed = accuracy === 'estimate';
+    const material = isDashed
+      ? new C.PolylineDashMaterialProperty({
+          color: C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY),
+          dashLength: 14
+        })
+      : C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY);
+
     const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
     const entity = entities.add({
       id: `NA-GAS:${id}`,
       polyline: {
         positions,
         width: NA_GAS_WIDTH,
-        material: C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY),
+        material,
         clampToGround: true
       }
     });
@@ -101,6 +111,8 @@ export async function loadNAGas(ctx) {
       start_date: p.start_date,
       retired: p.retired,
       length: p.length,
+      accuracy: accuracy,
+      route_note: accuracy === 'osm' ? 'route follows OSM' : 'route estimated',
       sources: [src].filter(Boolean)
     };
 
