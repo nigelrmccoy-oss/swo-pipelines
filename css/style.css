@@ -64,3 +64,7 @@ main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
 
 /* v0.6: North America gas transmission layer */
 #mapLegend div[data-c="na-gas"] i { background:#3fa7ff; }
+
+/* SWO S3: CSS for dashed ESTIMATE legend swatches and KW gas colour */
+.legend i.dashed { background:none !important; border-top:3px dashed currentColor; height:0; }
+.legend [data-c=kw_gas] i { background: #ff8c1a }
