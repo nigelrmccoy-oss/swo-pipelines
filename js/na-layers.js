@@ -12,16 +12,22 @@ const NA_GAS_LOD = {
   regional: 2.5e5    // Full detail
 };
 
+// Refinery layer constants
+const REFINERY_COLOR = '#ffd700';
+const REFINERY_OPACITY = 0.8;
+const REFINERY_SIZE = 8;
+
 export async function loadNAGas(ctx) {
   const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
   const { entities } = viewer;
 
   // Load datasets
-  let eiaData, osmData, naceiData, cerData;
+  let eiaData, osmData, naceiData, cerData, refineryData;
   try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {}
   try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {}
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
   try { cerData = await J('data/gis/ca_cer_attributes.json'); } catch {}
+  try { refineryData = await J('data/refineries.json'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -39,6 +45,21 @@ export async function loadNAGas(ctx) {
         src: p.source_url,
         lic: p.license
       }, 'na-gas');
+    });
+  }
+
+  // Add refineries as points
+  if (refineryData?.refineries) {
+    refineryData.refineries.forEach(r => {
+      const id = r.id || `refinery-${refineryData.refineries.indexOf(r)}`;
+      const name = r.name || r.operator || id;
+      const label = r.status === 'operating' ? name : `${name} (${r.status})`;
+
+      pin(`REFINERY:${id}`, r.lon, r.lat, REFINERY_COLOR, label, {
+        kind: 'refinery',
+        x: r,
+        layer: 'refineries'
+      }, 'refineries');
     });
   }
 
@@ -101,4 +122,9 @@ export async function loadNAGas(ctx) {
 // Legend HTML for NA gas layer
 export function naGasLegend() {
   return `<div data-c="na-gas"><i style="background:${NA_GAS_COLOR}"></i><label><input type="checkbox" checked> Natural gas transmission</label></div>`;
+}
+
+// Legend HTML for refineries layer
+export function refineryLegend() {
+  return `<div data-c="refineries"><i style="background:${REFINERY_COLOR}"></i><label><input type="checkbox" checked> Operating refineries</label></div>`;
 }
