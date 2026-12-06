@@ -1,6 +1,6 @@
 """Local dev server for SWO-PIPELINES: binds 127.0.0.1 only and refuses /data/private/ and dot-paths to anything but a localhost Host header.
 Usage: python3 tools/serve.py [port]   (default 8770). Ctrl-C to stop."""
-import http.server, sys, os, functools, hashlib, json, shutil
+import http.server, sys, os, functools, hashlib, json, shutil, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = os.path.join(ROOT, '.map-cache')
 CACHE_CAP = 16 * 2 ** 30  # 16 GB
@@ -31,7 +31,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if not key.startswith('v1:'): return False
         if key.startswith('v1:esri:'): return False
         if len(key) > 2048: return False
-        if '..' in key or '/' in key: return False
+        if '..' in key or '\x00' in key: return False  # files are sha256-named; '/' in tile keys is safe
         return True
 
     def _get_cache_stats(self):
@@ -78,7 +78,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             return
 
         if self.path.startswith('/cache/item'):
-            key = self.path.split('key=')[1].split('&')[0]
+            key = urllib.parse.unquote(self.path.split('key=')[1].split('&')[0])
             if not self._check_key_valid(key):
                 return self.send_error(400)
 
@@ -104,7 +104,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if not self.path.startswith('/cache/item'):
             return self.send_error(404)
 
-        key = self.path.split('key=')[1].split('&')[0]
+        key = urllib.parse.unquote(self.path.split('key=')[1].split('&')[0])
         if not self._check_key_valid(key):
             self.send_error(400, "Invalid cache key")
             return
@@ -137,7 +137,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             return
 
         if self.path.startswith('/cache/item'):
-            key = self.path.split('key=')[1].split('&')[0]
+            key = urllib.parse.unquote(self.path.split('key=')[1].split('&')[0])
             if not self._check_key_valid(key):
                 return self.send_error(400)
 
