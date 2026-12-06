@@ -1,119 +1,213 @@
-"""Fetch North American natural gas transmission pipelines from OSM."""
-import json, urllib.request, urllib.parse, sys, os
+"""Fetch North American natural gas transmission pipelines from OSM using tiled queries."""
+import json, sys, os, argparse
 from datetime import datetime
-
-# Overpass endpoint - prefer local if available
-OVERPASS_URL = os.environ.get('OVERPASS_URL', 'http://127.0.0.1:12346/api/interpreter')
+from tools.overpass import query_overpass
 
 # Bounding box for North America (Canada, US, Mexico)
-NA_BBOX = "15,-130,75,-50"  # min_lat,min_lon,max_lat,max_lon
+# Split into tiles: 10° lat x 10° lon
+NA_TILES = [
+    # Canada tiles
+    ("40,-130,50,-120", "canada_west"),
+    ("40,-120,50,-110", "canada_west_central"),
+    ("40,-110,50,-100", "canada_central"),
+    ("40,-100,50,-90", "canada_east"),
+    ("50,-130,60,-120", "canada_northwest"),
+    ("50,-120,60,-110", "canada_north_central"),
+    ("50,-110,60,-100", "canada_north_east"),
+    # US tiles
+    ("25,-130,35,-120", "us_west"),
+    ("25,-120,35,-110", "us_west_central"),
+    ("25,-110,35,-100", "us_central"),
+    ("25,-100,35,-90", "us_east"),
+    ("35,-130,45,-120", "us_northwest"),
+    ("35,-120,45,-110", "us_north_central"),
+    ("35,-110,45,-100", "us_north_east"),
+    ("35,-100,45,-90", "us_northeast"),
+    # Mexico tiles
+    ("15,-130,25,-120", "mexico_west"),
+    ("15,-120,25,-110", "mexico_central"),
+    ("15,-110,25,-100", "mexico_east"),
+]
 
 # Query for natural gas transmission pipelines and midstream infrastructure
-QUERY = f"""
+QUERY_TEMPLATE = """
 [out:json][timeout:120];
 (
-  way["man_made"="pipeline"]["usage"="transmission"]["substance"~"gas|natural_gas"]({NA_BBOX});
-  way["man_made"="pipeline"]["substance"~"gas|natural_gas"]({NA_BBOX});
-  node["man_made"="compressor_station"]({NA_BBOX});
-  node["man_made"="pumping_station"]({NA_BBOX});
-  node["pipeline"="substation"]({NA_BBOX});
-  node["man_made"="storage_tank"]({NA_BBOX});
-  node["man_made"="gasometer"]({NA_BBOX});
-  node["man_made"="processing_plant"]({NA_BBOX});
-  node["man_made"="lng_plant"]({NA_BBOX});
-  node["man_made"="lng_tank"]({NA_BBOX});
+  way["man_made"="pipeline"]["usage"="transmission"]["substance"~"gas|natural_gas"]({bbox});
+  way["man_made"="pipeline"]["substance"~"gas|natural_gas"]({bbox});
+  way["man_made"="pipeline"]["usage"="transmission"]({bbox});
+  way["man_made"="pipeline"]["substance"~"gas|natural_gas|hydrocarbon"]({bbox});
+  node["man_made"="compressor_station"]({bbox});
+  node["man_made"="pumping_station"]({bbox});
+  node["pipeline"="substation"]({bbox});
+  node["man_made"="storage_tank"]({bbox});
+  node["man_made"="gasometer"]({bbox});
+  node["man_made"="processing_plant"]({bbox});
+  node["man_made"="lng_plant"]({bbox});
+  node["man_made"="lng_tank"]({bbox});
+  node["pipeline"="valve"]({bbox});
+  node["man_made"="refinery"]({bbox});
 );
 out body;
 >;
 out skel qt;
 """
 
-def fetch_osm_pipelines():
-    """Fetch OSM pipeline data and save as GeoJSON."""
-    url = f"{OVERPASS_URL}?data=" + urllib.parse.quote(QUERY)
-    print(f"Fetching OSM pipelines from {url}", file=sys.stderr)
+def fetch_osm_pipelines(refresh=False):
+    """Fetch OSM pipeline data using tiled queries and save as GeoJSON."""
+    output_file = 'data/gis/na_natgas_osm.geojson'
+    raw_dir = 'data/ref/na_raw/'
 
-    try:
-        response = urllib.request.urlopen(url, timeout=180)
-        data = json.load(response)
-    except Exception as e:
-        print(f"Error fetching OSM data: {e}", file=sys.stderr)
+    # Skip if output exists and not refreshing
+    if not refresh and os.path.exists(output_file):
+        print(f"Skipping NA OSM fetch (exists)", file=sys.stderr)
         return None
 
-    features = []
-    for element in data.get('elements', []):
-        if element.get('type') == 'way' and 'geometry' in element:
-            # Convert OSM way to GeoJSON LineString
-            coords = [(node['lon'], node['lat']) for node in element['nodes']]
-            if len(coords) >= 2:
-                feature = {
-                    "type": "Feature",
-                    "geometry": {
-                        "type": "LineString",
-                        "coordinates": coords
-                    },
-                    "properties": {
-                        "osm_id": element.get('id'),
-                        "osm_type": "way",
-                        "operator": element.get('tags', {}).get('operator'),
-                        "name": element.get('tags', {}).get('name'),
-                        "diameter": element.get('tags', {}).get('diameter'),
-                        "pressure": element.get('tags', {}).get('pressure'),
-                        "start_date": element.get('tags', {}).get('start_date'),
-                        "ref": element.get('tags', {}).get('ref'),
-                        "location": element.get('tags', {}).get('location'),
-                        "substance": element.get('tags', {}).get('substance'),
-                        "usage": element.get('tags', {}).get('usage'),
-                        "source": "OpenStreetMap",
-                        "license": "© OpenStreetMap contributors (ODbL)"
-                    }
-                }
-                features.append(feature)
-        elif element.get('type') == 'node':
-            # Convert OSM node to GeoJSON Point
-            feature = {
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [element.get('lon'), element.get('lat')]
-                },
-                "properties": {
-                    "osm_id": element.get('id'),
-                    "osm_type": "node",
-                    "operator": element.get('tags', {}).get('operator'),
-                    "name": element.get('tags', {}).get('name'),
-                    "start_date": element.get('tags', {}).get('start_date'),
-                    "ref": element.get('tags', {}).get('ref'),
-                    "location": element.get('tags', {}).get('location'),
-                    "substance": element.get('tags', {}).get('substance'),
-                    "man_made": element.get('tags', {}).get('man_made'),
-                    "pipeline": element.get('tags', {}).get('pipeline'),
-                    "capacity": element.get('tags', {}).get('capacity'),
-                    "hp": element.get('tags', {}).get('hp'),
-                    "hp_kW": element.get('tags', {}).get('hp_kW'),
-                    "source": "OpenStreetMap",
-                    "license": "© OpenStreetMap contributors (ODbL)"
-                }
-            }
-            features.append(feature)
+    # Create raw directory if needed
+    os.makedirs(raw_dir, exist_ok=True)
 
-    # Save to file
+    all_features = []
+    failed_tiles = []
+
+    # Process each tile
+    for bbox, tile_name in NA_TILES:
+        query = QUERY_TEMPLATE.format(bbox=bbox)
+        raw_file = os.path.join(raw_dir, f'na_natgas_{tile_name}.geojson')
+
+        # Skip if raw file exists and not refreshing
+        if not refresh and os.path.exists(raw_file):
+            print(f"Skipping tile {tile_name} (exists)", file=sys.stderr)
+            try:
+                with open(raw_file, 'r') as f:
+                    tile_data = json.load(f)
+                    all_features.extend(tile_data.get('features', []))
+                continue
+            except Exception as e:
+                print(f"Error reading {raw_file}: {e}", file=sys.stderr)
+                failed_tiles.append(tile_name)
+
+        # Query Overpass
+        try:
+            data, endpoint = query_overpass(query)
+            if data is None:
+                print(f"Failed to fetch tile {tile_name}", file=sys.stderr)
+                failed_tiles.append(tile_name)
+                continue
+
+            features = []
+            for element in data.get('elements', []):
+                if element.get('type') == 'way' and 'geometry' in element:
+                    # Convert OSM way to GeoJSON LineString
+                    coords = [(node['lon'], node['lat']) for node in element['nodes']]
+                    if len(coords) >= 2:
+                        feature = {
+                            "type": "Feature",
+                            "geometry": {
+                                "type": "LineString",
+                                "coordinates": coords
+                            },
+                            "properties": {
+                                "osm_id": element.get('id'),
+                                "osm_type": "way",
+                                "operator": element.get('tags', {}).get('operator'),
+                                "name": element.get('tags', {}).get('name'),
+                                "diameter": element.get('tags', {}).get('diameter'),
+                                "pressure": element.get('tags', {}).get('pressure'),
+                                "start_date": element.get('tags', {}).get('start_date'),
+                                "end_date": element.get('tags', {}).get('end_date'),
+                                "ref": element.get('tags', {}).get('ref'),
+                                "location": element.get('tags', {}).get('location'),
+                                "substance": element.get('tags', {}).get('substance'),
+                                "usage": element.get('tags', {}).get('usage'),
+                                "capacity": element.get('tags', {}).get('capacity'),
+                                "capacity_bbl": element.get('tags', {}).get('capacity_bbl'),
+                                "capacity_m3": element.get('tags', {}).get('capacity_m3'),
+                                "source": "OpenStreetMap",
+                                "license": "© OpenStreetMap contributors (ODbL)",
+                                "tile": tile_name
+                            }
+                        }
+                        features.append(feature)
+                elif element.get('type') == 'node':
+                    # Convert OSM node to GeoJSON Point
+                    feature = {
+                        "type": "Feature",
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [element.get('lon'), element.get('lat')]
+                        },
+                        "properties": {
+                            "osm_id": element.get('id'),
+                            "osm_type": "node",
+                            "operator": element.get('tags', {}).get('operator'),
+                            "name": element.get('tags', {}).get('name'),
+                            "start_date": element.get('tags', {}).get('start_date'),
+                            "end_date": element.get('tags', {}).get('end_date'),
+                            "ref": element.get('tags', {}).get('ref'),
+                            "location": element.get('tags', {}).get('location'),
+                            "substance": element.get('tags', {}).get('substance'),
+                            "man_made": element.get('tags', {}).get('man_made'),
+                            "pipeline": element.get('tags', {}).get('pipeline'),
+                            "capacity": element.get('tags', {}).get('capacity'),
+                            "capacity_bbl": element.get('tags', {}).get('capacity_bbl'),
+                            "capacity_m3": element.get('tags', {}).get('capacity_m3'),
+                            "hp": element.get('tags', {}).get('hp'),
+                            "hp_kW": element.get('tags', {}).get('hp_kW'),
+                            "source": "OpenStreetMap",
+                            "license": "© OpenStreetMap contributors (ODbL)",
+                            "tile": tile_name
+                        }
+                    }
+                    features.append(feature)
+
+            # Save raw tile data
+            tile_output = {
+                "type": "FeatureCollection",
+                "name": f"na_natgas_{tile_name}",
+                "source_url": endpoint or "unknown",
+                "source": "OpenStreetMap natural gas transmission pipelines and midstream infrastructure",
+                "license": "© OpenStreetMap contributors (ODbL)",
+                "retrieved": datetime.now().strftime("%Y-%m-%d"),
+                "features": features
+            }
+
+            with open(raw_file, 'w') as f:
+                json.dump(tile_output, f, separators=(',', ':'))
+
+            all_features.extend(features)
+            print(f"Fetched {len(features)} features for tile {tile_name}", file=sys.stderr)
+
+        except Exception as e:
+            print(f"Error fetching tile {tile_name}: {e}", file=sys.stderr)
+            failed_tiles.append(tile_name)
+
+    # Stop if too many tiles failed
+    if len(failed_tiles) >= 3:
+        print(f"Failed to fetch {len(failed_tiles)} tiles: {', '.join(failed_tiles)}", file=sys.stderr)
+        return None
+
+    # Save merged output
     output = {
         "type": "FeatureCollection",
         "name": "na_natgas_osm",
-        "source_url": OVERPASS_URL,
+        "source_url": "http://127.0.0.1:12346/api/interpreter",
         "source": "OpenStreetMap natural gas transmission pipelines and midstream infrastructure",
         "license": "© OpenStreetMap contributors (ODbL)",
         "retrieved": datetime.now().strftime("%Y-%m-%d"),
-        "features": features
+        "features": all_features
     }
 
     os.makedirs('data/gis', exist_ok=True)
-    with open('data/gis/na_natgas_osm.geojson', 'w') as f:
+    with open(output_file, 'w') as f:
         json.dump(output, f, separators=(',', ':'))
 
-    print(f"Saved {len(features)} OSM features to data/gis/na_natgas_osm.geojson", file=sys.stderr)
+    print(f"Saved {len(all_features)} OSM features to {output_file}", file=sys.stderr)
+    if failed_tiles:
+        print(f"Warning: {len(failed_tiles)} tiles failed: {', '.join(failed_tiles)}", file=sys.stderr)
     return output
 
 if __name__ == '__main__':
-    fetch_osm_pipelines()
+    parser = argparse.ArgumentParser(description="Fetch North American OSM pipeline data")
+    parser.add_argument("--refresh", action="store_true", help="Refresh existing files")
+    args = parser.parse_args()
+    fetch_osm_pipelines(refresh=args.refresh)
