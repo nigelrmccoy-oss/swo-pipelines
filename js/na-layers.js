@@ -1,10 +1,17 @@
 // North America natural gas transmission layer
-// Loads and renders EIA, OSM, NACEI and CER gas pipeline data
+// Loads and renders EIA, OSM, NACEI, CER gas pipeline data
 // Colour: #3fa7ff (locked)
+// KW gas layer: #ff8c1a (orange)
 
 const NA_GAS_COLOR = '#3fa7ff';
 const NA_GAS_OPACITY = 0.7;
 const NA_GAS_WIDTH = 2.5;
+
+// KW gas layer constants
+const KW_GAS_COLOR = '#ff8c1a';
+const KW_GAS_OPACITY = 0.8;
+const KW_GAS_WIDTH = 1.5;
+const KW_STATION_SIZE = 6;
 
 // Zoom bands for LOD
 const NA_GAS_LOD = {
@@ -22,12 +29,13 @@ export async function loadNAGas(ctx) {
   const { entities } = viewer;
 
   // Load datasets - prefer snapped versions when available
-  let eiaData, osmData, naceiData, cerData, refineryData;
+  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData;
   try { eiaData = await J('data/gis/snapped/us_natgas.geojson'); } catch { try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {} }
   try { osmData = await J('data/gis/snapped/na_osm_gas.geojson'); } catch { try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {} }
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
   try { cerData = await J('data/gis/ca_cer_attributes.json'); } catch {}
   try { refineryData = await J('data/refineries.json'); } catch {}
+  try { kwGasData = await J('data/kw_gas.json'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -61,6 +69,70 @@ export async function loadNAGas(ctx) {
         layer: 'refineries'
       }, 'refineries');
     });
+  }
+
+  // Add KW gas layer
+  if (kwGasData) {
+    // Add pipelines
+    if (kwGasData.pipelines) {
+      kwGasData.pipelines.forEach(p => {
+        const g = p.geometry;
+        if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+        const id = p.id || `kw-gas-${kwGasData.pipelines.indexOf(p)}`;
+        const name = p.name || p.operator || id;
+        const src = p.source_url;
+        const lic = p.license;
+
+        const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+        const entity = entities.add({
+          id: `KW-GAS:${id}`,
+          polyline: {
+            positions,
+            width: KW_GAS_WIDTH,
+            material: C.Color.fromCssColorString(KW_GAS_COLOR).withAlpha(KW_GAS_OPACITY),
+            clampToGround: true
+          }
+        });
+
+        entity.swo = {
+          kind: 'gis',
+          layer: 'kw_gas',
+          props: p,
+          src,
+          lic,
+          name,
+          operator: p.operator,
+          product: p.product || 'natural gas',
+          diameter: p.diameter,
+          pressure: p.pressure,
+          capacity: p.capacity,
+          start_date: p.start_date,
+          retired: p.retired,
+          length: p.length,
+          sources: [src].filter(Boolean)
+        };
+
+        add('kw_gas', entity);
+      });
+    }
+
+    // Add stations/valves
+    if (kwGasData.stations) {
+      kwGasData.stations.forEach(s => {
+        const id = s.id || `kw-station-${kwGasData.stations.indexOf(s)}`;
+        const name = s.name || s.operator || id;
+        const label = s.kind ? `${name} (${s.kind})` : name;
+
+        pin(`KW-STATION:${id}`, s.lon, s.lat, KW_GAS_COLOR, label, {
+          kind: 'gis',
+          layer: 'kw_gas',
+          props: s,
+          src: s.source_url,
+          lic: s.license
+        }, 'kw_gas', KW_STATION_SIZE);
+      });
+    }
   }
 
   // Create polyline entities
@@ -126,7 +198,8 @@ export async function loadNAGas(ctx) {
       features: features.length,
       eia: eiaData?.features?.length || 0,
       osm: osmData?.features?.length || 0,
-      nacei: naceiData?.features?.length || 0
+      nacei: naceiData?.features?.length || 0,
+      kw_gas: kwGasData ? (kwGasData.pipelines?.length || 0) + (kwGasData.stations?.length || 0) : 0
     }
   };
 }
@@ -139,4 +212,9 @@ export function naGasLegend() {
 // Legend HTML for refineries layer
 export function refineryLegend() {
   return `<div data-c="refineries"><i style="background:${REFINERY_COLOR}"></i><label><input type="checkbox" checked> Operating refineries</label></div>`;
+}
+
+// Legend HTML for KW gas layer
+export function kwGasLegend() {
+  return `<div data-c="kw_gas"><i style="background:${KW_GAS_COLOR}"></i><label><input type="checkbox" checked> KW gas transmission</label></div>`;
 }
