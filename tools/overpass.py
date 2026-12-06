@@ -81,6 +81,8 @@ def _try_local(q: str, timeout: int) -> Tuple[Optional[dict], Optional[str]]:
             headers={"User-Agent": USER_AGENT},
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.getcode() != 200:
+                return None, None
             data = json.load(resp)
             return data, LOCAL_URL
     except Exception:
