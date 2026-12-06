@@ -1,13 +1,16 @@
 /** SWO-PIPELINES v0.4.0: Cesium globe (vendored, keyless) with EIA/NACEI/OSM continental layers, researched SW Ontario detail, flow sim, and My home layer. */
 import { makeTerrain } from './terrain.js';
 import { createV04 } from './v04.js';
+import * as mapcache from './mapcache.js';
 const C = window.Cesium;
 const COL = { crude: '#e04040', 'crude/NGL': '#ff8c1a', hgl: '#ff4fd8', products: '#2ecc71', gas: '#3fa7ff' };
 const ST_COL = { pump: '#ff8c1a', compressor: '#3fa7ff', terminal: '#ffd700', meter: '#bbbbbb' };
 const FAC_COL = { storage: '#c9a0ff', refinery: '#ffd700', cluster: '#ff69b4', terminal: '#ffa94d', refinery_decom: '#6e6e6e' };
 const FAC_GRP = { terminal: 'depots', refinery_decom: 'decom' };
 const J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-const banner = document.getElementById('banner'), tip = document.getElementById('mapTip'), options = document.getElementById('options'), optBtn = document.getElementById('optBtn');
+const banner = document.getElementById('banner'), tip = document.getElementById('mapTip'), options = document.getElementById('options'), optBtn = document.getElementById('optBtn'),
+  mcSize = document.getElementById('mcSize'), mcCount = document.getElementById('mcCount'), mcPersist = document.getElementById('mcPersist'),
+  mcPersistBtn = document.getElementById('mcPersistBtn'), mcClear = document.getElementById('mcClear'), optClose = document.getElementById('optClose');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//.test(String(u)) ? esc(u) : '#';
 const hav = (a, b) => { const r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
@@ -252,23 +255,88 @@ window.addEventListener('hashchange', () => applyHash(false));
 applyHash(true);
 // Options panel
 if (optBtn && options) {
+  let refreshTimer = null;
+
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  async function updateCacheStats() {
+    try {
+      const stats = await mapcache.stats();
+      mcSize.textContent = formatBytes(stats.bytes);
+      mcCount.textContent = stats.count.toLocaleString();
+
+      // Highlight if over 90% capacity
+      if (stats.bytes > stats.cap * 0.9) {
+        mcSize.classList.add('warning');
+      } else {
+        mcSize.classList.remove('warning');
+      }
+
+      mcPersist.textContent = stats.persisted ? 'yes' : 'no';
+    } catch (e) {
+      console.error('Failed to update cache stats:', e);
+      mcSize.textContent = '—';
+      mcCount.textContent = '—';
+      mcPersist.textContent = '—';
+    }
+  }
+
   optBtn.onclick = () => {
     options.style.display = options.style.display === 'block' ? 'none' : 'block';
+    if (options.style.display === 'block') {
+      updateCacheStats();
+      refreshTimer = setInterval(updateCacheStats, 5000);
+    } else {
+      if (refreshTimer) clearInterval(refreshTimer);
+    }
   };
+
+  optClose.onclick = () => {
+    options.style.display = 'none';
+    if (refreshTimer) clearInterval(refreshTimer);
+  };
+
+  mcPersistBtn.onclick = async () => {
+    await mapcache.askPersist();
+    await updateCacheStats();
+  };
+
+  mcClear.onclick = async () => {
+    if (confirm('Clear the map cache? Tiles will download again.')) {
+      try {
+        await mapcache.clear();
+        await updateCacheStats();
+      } catch (e) {
+        console.error('Failed to clear cache:', e);
+        alert('Failed to clear cache. See console for details.');
+      }
+    }
+  };
+
+  // Close on Escape key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && options.style.display === 'block') {
+      options.style.display = 'none';
+      if (refreshTimer) clearInterval(refreshTimer);
+    }
+  });
+
+  // Close when clicking outside
   document.addEventListener('click', e => {
     if (!optBtn.contains(e.target) && !options.contains(e.target)) {
       options.style.display = 'none';
+      if (refreshTimer) clearInterval(refreshTimer);
     }
   });
-  options.innerHTML = `
-    <div style="margin-bottom:8px; font-weight:600;">Options</div>
-    <a href="http://127.0.0.1:8790/" target="_blank">Sister app: Hydro-Lines</a>
-    <a href="https://github.com/nigelrmccoy-oss/hydro-lines" target="_blank" rel="noopener">Hydro-Lines repository</a>
-    <a href="https://github.com/nigelrmccoy-oss/swo-pipelines" target="_blank" rel="noopener">SWO Pipelines repository</a>
-  `;
 }
 
-window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, version: '0.4.0' };
+window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, mapcache, version: '0.4.0' };
 function layout() { const h = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; document.querySelector('main').style.top = h + 'px'; fp.style.top = document.getElementById('homePanel').style.top = (h + 8) + 'px'; }
 window.addEventListener('resize', layout); layout(); new ResizeObserver(layout).observe(document.getElementById('kpis'));
 
@@ -287,7 +355,8 @@ if (/tour/.test(location.hash)) {
     ...(H ? [['home', () => { closeFp(); click('#views button[data-fly=home]'); }]] : []),
     ['search', () => { closeHome(); Object.keys(show).forEach(c => setFilter(c, true)); se.value = 'Suncor Montreal'; se.onchange(); }],
     ['line7', () => { goTo(searchIndex.find(s => s.label.startsWith('Enbridge Line 7'))); }],
-    ['end', () => { closeFp(); Object.keys(show).forEach(c => setFilter(c, true)); const c = btn('#l5off'); c.checked = false; c.dispatchEvent(new Event('change')); fly('swo'); }]];
+    ['end', () => { closeFp(); Object.keys(show).forEach(c => setFilter(c, true)); const c = btn('#l5off'); c.checked = false; c.dispatchEvent(new Event('change')); fly('swo'); }],
+    ['options', () => { click('#optBtn'); setTimeout(() => { click('#optClose'); }, 3000); }]];
   let i = 0; const step = () => { const [n, f] = S[i]; console.log('TOUR', n); document.title = 'TOUR ' + n; try { f(); } catch (e) { console.error('tour', n, e); document.title = 'TOUR ERR ' + n + ' ' + e.message; } if (++i < S.length) setTimeout(step, 20000); };
   setTimeout(step, 4000);
 }

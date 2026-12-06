@@ -2,10 +2,19 @@
 const C = window.Cesium;
 export const TERRAIN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const MAXZ = 15, N = 65, cache = new Map();
+
 async function tile(z, x, y) {
   const k = `${z}/${x}/${y}`; if (cache.has(k)) return cache.get(k);
-  const p = fetch(TERRAIN_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-    .then(createImageBitmap).then(b => { const c = new OffscreenCanvas(256, 256), g = c.getContext('2d'); g.drawImage(b, 0, 0); return g.getImageData(0, 0, 256, 256).data; });
+
+  // Use cachedBlob with versioned key - this now handles both IndexedDB and disk cache
+  const { cachedBlob } = await import('./mapcache.js');
+  const url = TERRAIN_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  const key = `v1:terrarium:${z}/${x}/${y}`;
+
+  const p = cachedBlob(url, key)
+    .then(createImageBitmap)
+    .then(b => { const c = new OffscreenCanvas(256, 256), g = c.getContext('2d'); g.drawImage(b, 0, 0); return g.getImageData(0, 0, 256, 256).data; });
+
   cache.set(k, p); if (cache.size > 600) cache.delete(cache.keys().next().value); return p;
 }
 export function makeTerrain() {

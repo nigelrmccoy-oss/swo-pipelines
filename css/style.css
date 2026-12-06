@@ -9,9 +9,14 @@ button:hover { border-color:#5a6b7d; } button.on { background:#2d5c88; border-co
 .chk { color:var(--warn); }
 .optBtn { font-size:16px; cursor:pointer; padding:4px 8px; border-radius:4px; transition:background 0.2s; }
 .optBtn:hover { background:rgba(255,255,255,0.1); }
-#options { position:absolute; top:40px; right:10px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:8px; width:280px; font-size:13px; display:none; z-index:10; }
-#options a { display:block; padding:6px 0; color:var(--info); text-decoration:none; }
-#options a:hover { text-decoration:underline; }
+#options { position:absolute; top:40px; right:10px; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:12px; width:300px; font-size:13px; display:none; z-index:10; }
+#options h4 { margin:0 0 8px 0; color:#7fd3ff; }
+#options #mcStats { margin-bottom:8px; }
+#options #mcSize.warning { color:var(--warn); }
+#options #mcPersistBtn { margin-left:8px; padding:2px 6px; font-size:11px; }
+#options button { margin-right:4px; }
+#options p { margin:8px 0; }
+#options #optClose { margin-top:8px; }
 #kpis { display:flex; gap:18px; padding:5px 10px; background:var(--panel); border-bottom:1px solid var(--line); font-family:ui-monospace,Consolas,monospace; flex-wrap:wrap; }
 #kpis div span { color:var(--dim); margin-right:4px; } #kpis .bad { color:var(--crit); }
 main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
@@ -45,6 +50,7 @@ main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
   #mapLegend { max-width:70vw; max-height:45%; }
   #faceplate, #homePanel { left:4px; right:4px; width:auto; top:auto !important; bottom:28px; max-height:55%; }
   #banner { font-size:9px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #options { width:260px; right:4px; }
 }
 
 /* v0.4: compact chrome on short viewports (QA P3: header+KPIs took 26% of a 1280x720 screen) */
@@ -53,6 +59,7 @@ main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
   #top { gap:6px 10px; padding:3px 8px; } #top button, #top label, #top input { font-size:11px; padding:1px 6px; }
   #kpis { gap:2px 14px; padding:2px 8px; font-size:11px; line-height:1.25; max-height:34px; overflow:hidden; }
   #search { width:170px; }
+  #options { width:260px; top:36px; }
 }
 
 /* v0.6: North America gas transmission layer */
