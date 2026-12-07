@@ -19,6 +19,9 @@ def fetch_layer(base, lid, name, lod=False):
         return
 
     feats, off = [], 0
+    error_log = f"data/logs/{name}_errors.log"
+    os.makedirs("data/logs", exist_ok=True)
+
     while True:
         # Full resolution: no maxAllowableOffset, higher precision
         q = dict(
@@ -40,7 +43,10 @@ def fetch_layer(base, lid, name, lod=False):
             if len(fs) < 2000:
                 break
         except Exception as e:
-            print(f"Error fetching {name}: {e}", file=sys.stderr)
+            error_msg = f"Error fetching {name}: {e}"
+            print(error_msg, file=sys.stderr)
+            with open(error_log, "a") as f:
+                f.write(f"{datetime.now().isoformat()} - {error_msg}\n")
             if feats:  # Keep partial results if available
                 break
             raise
