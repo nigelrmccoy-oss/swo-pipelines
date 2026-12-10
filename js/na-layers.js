@@ -3,6 +3,12 @@
 // Colour: #3fa7ff (locked)
 // KW gas layer: #ff8c1a (orange)
 // NGL/HGL layer: #ff4fd8 (pink)
+// Station/terminal layer colours:
+// Compressor stations: #3fa7ff (blue)
+// Pump stations: #ff8c1a (orange)
+// Storage: #c9a0ff (purple)
+// LNG terminals: #ffd700 (gold)
+// Processing plants: #4aa3ff (light blue)
 
 const NA_GAS_COLOR = '#3fa7ff';
 const NA_GAS_OPACITY = 0.7;
@@ -30,6 +36,15 @@ const REFINERY_COLOR = '#ffd700';
 const REFINERY_OPACITY = 0.8;
 const REFINERY_SIZE = 8;
 
+// Station/terminal layer constants
+const COMPRESSOR_COLOR = '#3fa7ff';
+const PUMP_COLOR = '#ff8c1a';
+const STORAGE_COLOR = '#c9a0ff';
+const LNG_COLOR = '#ffd700';
+const PROCESSING_COLOR = '#4aa3ff';
+const STATION_OPACITY = 0.8;
+const STATION_SIZE = 6;
+
 export async function loadNAGas(ctx) {
   const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
   const { entities } = viewer;
@@ -43,6 +58,11 @@ export async function loadNAGas(ctx) {
   try { refineryData = await J('data/refineries.json'); } catch {}
   try { kwGasData = await J('data/kw_gas.json'); } catch {}
   try { ngLhglData = await J('data/gis/na_ngl_hgl.geojson'); } catch {}
+  try { compressorData = await J('data/gis/na_compressors.geojson'); } catch {}
+  try { pumpData = await J('data/gis/na_pumps.geojson'); } catch {}
+  try { storageData = await J('data/gis/na_storage.geojson'); } catch {}
+  try { lngData = await J('data/gis/na_lng.geojson'); } catch {}
+  try { processingData = await J('data/gis/na_processing.geojson'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -199,6 +219,103 @@ export async function loadNAGas(ctx) {
     });
   }
 
+  // Add compressor stations
+  if (compressorData?.features) {
+    compressorData.features.forEach(f => {
+      const p = f.properties || {};
+      const id = p.id || `compressor-${compressorData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const label = p.status ? `${name} (${p.status})` : name;
+
+      pin(`COMPRESSOR:${id}`, p.lon, p.lat, COMPRESSOR_COLOR, label, {
+        kind: 'gis',
+        layer: 'compressors',
+        props: p,
+        src: p.source_url,
+        lic: p.license,
+        hp_kW: p.hp_kW,
+        pipeco: p.pipeco
+      }, 'compressors', STATION_SIZE);
+    });
+  }
+
+  // Add pump stations
+  if (pumpData?.features) {
+    pumpData.features.forEach(f => {
+      const p = f.properties || {};
+      const id = p.id || `pump-${pumpData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const label = p.status ? `${name} (${p.status})` : name;
+
+      pin(`PUMP:${id}`, p.lon, p.lat, PUMP_COLOR, label, {
+        kind: 'gis',
+        layer: 'pumps',
+        props: p,
+        src: p.source_url,
+        lic: p.license,
+        hp_kW: p.hp_kW,
+        pipeco: p.pipeco
+      }, 'pumps', STATION_SIZE);
+    });
+  }
+
+  // Add storage facilities
+  if (storageData?.features) {
+    storageData.features.forEach(f => {
+      const p = f.properties || {};
+      const id = p.id || `storage-${storageData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const label = p.status ? `${name} (${p.status})` : name;
+
+      pin(`STORAGE:${id}`, p.lon, p.lat, STORAGE_COLOR, label, {
+        kind: 'gis',
+        layer: 'storage',
+        props: p,
+        src: p.source_url,
+        lic: p.license,
+        capacity: p.capacity
+      }, 'storage', STATION_SIZE);
+    });
+  }
+
+  // Add LNG terminals
+  if (lngData?.features) {
+    lngData.features.forEach(f => {
+      const p = f.properties || {};
+      const id = p.id || `lng-${lngData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const label = p.status ? `${name} (${p.status})` : name;
+
+      pin(`LNG:${id}`, p.lon, p.lat, LNG_COLOR, label, {
+        kind: 'gis',
+        layer: 'lng',
+        props: p,
+        src: p.source_url,
+        lic: p.license,
+        capacity: p.capacity
+      }, 'lng', STATION_SIZE);
+    });
+  }
+
+  // Add processing plants
+  if (processingData?.features) {
+    processingData.features.forEach(f => {
+      const p = f.properties || {};
+      const id = p.id || `processing-${processingData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const label = p.status ? `${name} (${p.status})` : name;
+
+      pin(`PROCESSING:${id}`, p.lon, p.lat, PROCESSING_COLOR, label, {
+        kind: 'gis',
+        layer: 'processing',
+        props: p,
+        src: p.source_url,
+        lic: p.license,
+        capacity: p.capacity
+      }, 'processing', STATION_SIZE);
+    });
+  }
+
   // Create polyline entities
   const gasLines = [];
   features.forEach(f => {
@@ -264,7 +381,12 @@ export async function loadNAGas(ctx) {
       osm: osmData?.features?.length || 0,
       nacei: naceiData?.features?.length || 0,
       kw_gas: kwGasData ? (kwGasData.pipelines?.length || 0) + (kwGasData.stations?.length || 0) : 0,
-      ngl_hgl: ngLhglData?.features?.length || 0
+      ngl_hgl: ngLhglData?.features?.length || 0,
+      compressors: compressorData?.features?.length || 0,
+      pumps: pumpData?.features?.length || 0,
+      storage: storageData?.features?.length || 0,
+      lng: lngData?.features?.length || 0,
+      processing: processingData?.features?.length || 0
     }
   };
 }
@@ -287,4 +409,29 @@ export function kwGasLegend() {
 // Legend HTML for NGL/HGL layer
 export function ngLhglLegend() {
   return `<div data-c="ngl_hgl"><i style="background:${NGL_HGL_COLOR}"></i><label><input type="checkbox" checked> NGL/HGL transmission</label></div>`;
+}
+
+// Legend HTML for compressor stations layer
+export function compressorLegend() {
+  return `<div data-c="compressors"><i style="background:${COMPRESSOR_COLOR}"></i><label><input type="checkbox" checked> Compressor stations</label></div>`;
+}
+
+// Legend HTML for pump stations layer
+export function pumpLegend() {
+  return `<div data-c="pumps"><i style="background:${PUMP_COLOR}"></i><label><input type="checkbox" checked> Pump stations</label></div>`;
+}
+
+// Legend HTML for storage layer
+export function storageLegend() {
+  return `<div data-c="storage"><i style="background:${STORAGE_COLOR}"></i><label><input type="checkbox" checked> Underground storage</label></div>`;
+}
+
+// Legend HTML for LNG terminals layer
+export function lngLegend() {
+  return `<div data-c="lng"><i style="background:${LNG_COLOR}"></i><label><input type="checkbox" checked> LNG terminals</label></div>`;
+}
+
+// Legend HTML for processing plants layer
+export function processingLegend() {
+  return `<div data-c="processing"><i style="background:${PROCESSING_COLOR}"></i><label><input type="checkbox" checked> Gas processing plants</label></div>`;
 }
