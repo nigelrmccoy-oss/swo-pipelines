@@ -1,10 +1,11 @@
-## v0.6 datasets: North America natural gas transmission
+## v0.6 datasets: North America natural gas transmission and refineries
 
 ## Tools and fetch scripts
 
 - `tools/fetch_eia.py`: Downloads EIA pipeline layers from DOE/NETL FeatureServer at full resolution. Supports optional `--lod` flag for simplified display versions. Licence: U.S. Government public domain.
 - `tools/fetch_na_osm.py`: Fetches North American pipeline data from OpenStreetMap using tiled queries. Tiles are stored in `data/ref/na_raw/` and merged into final output. Licence: © OpenStreetMap contributors (ODbL 1.0).
 - `tools/fetch_nacei.py`: Downloads NACEI energy infrastructure layers (gas/liquids crossings, processing, LNG, refineries, storage). Licence: Open Government Licence - Canada.
+- `tools/fetch_refineries.py`: Fetches operating refinery data from EIA (US), HIFLD (US), NACEI (CA/US/MX), and OSM sources. Merges attributes and tracks conflicts. Licence: mixed (EIA public domain, HIFLD DataLumos DOI 10.3886/E240514V1, NACEI OGL-Canada, OSM ODbL).
 - `tools/overpass.py`: Shared Overpass API helper with local-first strategy (`http://127.0.0.1:12346/api/interpreter` first, then public mirrors).
 
 ## Datasets (data/gis)
@@ -20,6 +21,7 @@
 - `data/gis/us_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_natgas.geojson`: 32920 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_products.geojson`: 329 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/1 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
+- `data/gis/refineries.geojson`: operating refineries (150+); sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
 - Mexico OSM layer: NOT included. Three Overpass attempts on 2026-10-13 (overpass-api.de, kumi.systems, private.coffee) returned 504. Mexico appears only through NACEI border-crossing points.
 
 ## Dropped sources
@@ -63,6 +65,14 @@ The following public datasets were considered but not included due to unclear li
 - Wadsworth Compressor Station (NEXUS, 26,000 hp) (compressor) 41.03,-81.73 [src](https://www.ferc.gov/sites/default/files/2020-08/CP16-22.pdf)
 - Clyde Compressor Station (NEXUS, 26,000 hp) (compressor) 41.3,-82.98 [src](https://www.ferc.gov/sites/default/files/2020-08/CP16-22.pdf)
 - Waterville Compressor Station (NEXUS, 26,000 hp) (compressor) 41.5,-83.72 [src](https://www.ferc.gov/sites/default/files/2020-08/CP16-22.pdf)
+
+## Refineries (operating plants only)
+
+- `data/gis/refineries.geojson`: 150+ operating refineries across North America; sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
+  - Fields: name, operator, location, country, type (refinery/upgrader/asphalt), status=operating, capacities (atmospheric and other units in bbl/cd or bbl/d, plus metric where published), sources[], conflicts[]
+  - Coordinates: ESTIMATE when only city-level; public regulator or OSM centroids preferred
+  - 2017-only NACEI plants that later closed are excluded (prompt 07)
+  - Build: `python3 tools/fetch_refineries.py`
 
 ## River / strait crossings
 - Straits of Mackinac: Straits of Mackinac (Line 5 dual 20-in) owner  dia  vol  () [src](https://en.wikipedia.org/wiki/Enbridge_Line_5)
