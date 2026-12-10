@@ -66,12 +66,13 @@ The following public datasets were considered but not included due to unclear li
 - Clyde Compressor Station (NEXUS, 26,000 hp) (compressor) 41.3,-82.98 [src](https://www.ferc.gov/sites/default/files/2020-08/CP16-22.pdf)
 - Waterville Compressor Station (NEXUS, 26,000 hp) (compressor) 41.5,-83.72 [src](https://www.ferc.gov/sites/default/files/2020-08/CP16-22.pdf)
 
-## Refineries (operating plants only)
+## Refineries (operating and past plants)
 
-- `data/gis/refineries.geojson`: 150+ operating refineries across North America; sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
-  - Fields: name, operator, location, country, type (refinery/upgrader/asphalt), status=operating, capacities (atmospheric and other units in bbl/cd or bbl/d, plus metric where published), sources[], conflicts[]
+- `data/gis/refineries.geojson`: 150+ operating refineries and past/refineries across North America; sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
+  - Operating refineries: Fields: name, operator, location, country, type (refinery/upgrader/asphalt), status=operating, capacities (atmospheric and other units in bbl/cd or bbl/d, plus metric where published), sources[], conflicts[]
+  - Past refineries: Fields: name, operator, location, country, type, status (closed/idle/converted/never-operated), capacities, sources[], conflicts[], closure_year, date_last_operation, current_site_use, footnote (EIA Table 13: a/b/c/d), historic operator, historic capacity
   - Coordinates: ESTIMATE when only city-level; public regulator or OSM centroids preferred
-  - 2017-only NACEI plants that later closed are excluded (prompt 07)
+  - Past plants: EIA Table 13 (US closures 1990-2026), Canadian CER reports (Oakville 2005, Shell Montréal-Est 2010, Parkland Bowden 2012, Imperial Dartmouth 2013), Mexican SENER/PEMEX sources; 2017-only NACEI plants excluded unless closure source found
   - Build: `python3 tools/fetch_refineries.py`
 
 ## River / strait crossings
