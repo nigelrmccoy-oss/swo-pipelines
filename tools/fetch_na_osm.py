@@ -29,14 +29,29 @@ NA_TILES = [
     ("15,-110,25,-100", "mexico_east"),
 ]
 
-# Query for natural gas transmission pipelines and midstream infrastructure
+# Query for natural gas, crude oil, and petroleum products transmission pipelines and midstream infrastructure
 QUERY_TEMPLATE = """
 [out:json][timeout:120];
 (
+  -- Natural gas pipelines
   way["man_made"="pipeline"]["usage"="transmission"]["substance"~"gas|natural_gas"]({bbox});
   way["man_made"="pipeline"]["substance"~"gas|natural_gas"]({bbox});
   way["man_made"="pipeline"]["usage"="transmission"]({bbox});
   way["man_made"="pipeline"]["substance"~"gas|natural_gas|hydrocarbon"]({bbox});
+
+  -- Crude oil pipelines
+  way["man_made"="pipeline"]["usage"="transmission"]["substance"~"oil|crude|petroleum"]({bbox});
+  way["man_made"="pipeline"]["substance"~"oil|crude|petroleum"]({bbox});
+  way["man_made"="pipeline"]["usage"="transmission"]["product"~"crude"]({bbox});
+  way["man_made"="pipeline"]["product"~"crude"]({bbox});
+
+  -- Petroleum products pipelines
+  way["man_made"="pipeline"]["usage"="transmission"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"]({bbox});
+  way["man_made"="pipeline"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"]({bbox});
+  way["man_made"="pipeline"]["usage"="transmission"]["product"~"refined.*product|fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"]({bbox});
+  way["man_made"="pipeline"]["product"~"refined.*product|fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"]({bbox});
+
+  -- Midstream infrastructure (common to all types)
   node["man_made"="compressor_station"]({bbox});
   node["man_made"="pumping_station"]({bbox});
   node["pipeline"="substation"]({bbox});
@@ -55,7 +70,7 @@ out skel qt;
 
 def fetch_osm_pipelines(refresh=False):
     """Fetch OSM pipeline data using tiled queries and save as GeoJSON."""
-    output_file = 'data/gis/na_natgas_osm.geojson'
+    output_file = 'data/gis/na_pipelines_osm.geojson'
     raw_dir = 'data/ref/na_raw/'
 
     # Skip if output exists and not refreshing
@@ -72,7 +87,7 @@ def fetch_osm_pipelines(refresh=False):
     # Process each tile
     for bbox, tile_name in NA_TILES:
         query = QUERY_TEMPLATE.format(bbox=bbox)
-        raw_file = os.path.join(raw_dir, f'na_natgas_{tile_name}.geojson')
+        raw_file = os.path.join(raw_dir, f'na_pipelines_{tile_name}.geojson')
 
         # Skip if raw file exists and not refreshing
         if not refresh and os.path.exists(raw_file):
@@ -118,6 +133,7 @@ def fetch_osm_pipelines(refresh=False):
                                 "ref": element.get('tags', {}).get('ref'),
                                 "location": element.get('tags', {}).get('location'),
                                 "substance": element.get('tags', {}).get('substance'),
+                                "product": element.get('tags', {}).get('product'),
                                 "usage": element.get('tags', {}).get('usage'),
                                 "capacity": element.get('tags', {}).get('capacity'),
                                 "capacity_bbl": element.get('tags', {}).get('capacity_bbl'),
@@ -146,6 +162,7 @@ def fetch_osm_pipelines(refresh=False):
                             "ref": element.get('tags', {}).get('ref'),
                             "location": element.get('tags', {}).get('location'),
                             "substance": element.get('tags', {}).get('substance'),
+                            "product": element.get('tags', {}).get('product'),
                             "man_made": element.get('tags', {}).get('man_made'),
                             "pipeline": element.get('tags', {}).get('pipeline'),
                             "capacity": element.get('tags', {}).get('capacity'),
@@ -163,9 +180,9 @@ def fetch_osm_pipelines(refresh=False):
             # Save raw tile data
             tile_output = {
                 "type": "FeatureCollection",
-                "name": f"na_natgas_{tile_name}",
+                "name": f"na_pipelines_{tile_name}",
                 "source_url": endpoint or "unknown",
-                "source": "OpenStreetMap natural gas transmission pipelines and midstream infrastructure",
+                "source": "OpenStreetMap natural gas, crude oil, and petroleum products transmission pipelines and midstream infrastructure",
                 "license": "© OpenStreetMap contributors (ODbL)",
                 "retrieved": datetime.now().strftime("%Y-%m-%d"),
                 "features": features
@@ -189,9 +206,9 @@ def fetch_osm_pipelines(refresh=False):
     # Save merged output
     output = {
         "type": "FeatureCollection",
-        "name": "na_natgas_osm",
+        "name": "na_pipelines_osm",
         "source_url": "http://127.0.0.1:12346/api/interpreter",
-        "source": "OpenStreetMap natural gas transmission pipelines and midstream infrastructure",
+        "source": "OpenStreetMap natural gas, crude oil, and petroleum products transmission pipelines and midstream infrastructure",
         "license": "© OpenStreetMap contributors (ODbL)",
         "retrieved": datetime.now().strftime("%Y-%m-%d"),
         "features": all_features
