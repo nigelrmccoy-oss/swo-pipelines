@@ -38,7 +38,10 @@ const CONT = [['us_crude', 'crude'], ['us_hgl', 'hgl'], ['us_products', 'product
 const osmClass = s => /gas/.test(s || '') && !/lpg/.test(s) ? 'gas' : /crude|oil/.test(s || '') ? 'crude' : /ngl|lpg|propane|butane|ethylene/.test(s || '') ? 'hgl' : /fuel|petroleum/.test(s || '') ? 'products' : 'gas';
 const datasets = [];
 async function loadCont(name, cls) {
-  let d; try { d = await J(`data/gis/${name}.geojson`); } catch { return; }
+  let d; try { d = await J(`data/gis/${name}.geojson`); } catch (e) {
+    console.warn(`Could not load ${name}:`, e.message);
+    return;
+  }
   datasets.push({ name, n: d.features.length, src: d.source_url, lic: d.license });
   const per = {}; const ops = new Set();
   for (const f of d.features) {
