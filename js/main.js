@@ -2,6 +2,7 @@
 import { makeTerrain } from './terrain.js';
 import { createV04 } from './v04.js';
 import * as mapcache from './mapcache.js';
+import * as naLayers from './na-layers.js';
 const C = window.Cesium;
 const COL = { crude: '#e04040', 'crude/NGL': '#ff8c1a', hgl: '#ff4fd8', products: '#2ecc71', gas: '#3fa7ff' };
 const ST_COL = { pump: '#ff8c1a', compressor: '#3fa7ff', terminal: '#ffd700', meter: '#bbbbbb' };
