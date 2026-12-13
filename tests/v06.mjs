@@ -466,6 +466,404 @@ test('v06: CO2 legend toggle works', async () => {
   // If CO2 layer doesn't exist, skip toggle test
 });
 
+test('v06: compressor stations layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.compressors !== undefined);
+  const compressors = await p.evaluate(() => window.D.layers.compressors);
+  expect(compressors).toBeDefined();
+  expect(compressors.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: pump stations layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.pumps !== undefined);
+  const pumps = await p.evaluate(() => window.D.layers.pumps);
+  expect(pumps).toBeDefined();
+  expect(pumps.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: storage layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.storage !== undefined);
+  const storage = await p.evaluate(() => window.D.layers.storage);
+  expect(storage).toBeDefined();
+  expect(storage.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: LNG layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.lng !== undefined);
+  const lng = await p.evaluate(() => window.D.layers.lng);
+  expect(lng).toBeDefined();
+  expect(lng.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: processing layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.processing !== undefined);
+  const processing = await p.evaluate(() => window.D.layers.processing);
+  expect(processing).toBeDefined();
+  expect(processing.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: compressor stations have HP attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.compressors !== undefined);
+
+  const hasHP = await p.evaluate(() => {
+    const compressors = window.D.layers.compressors;
+    if (!compressors || !compressors.features) return false;
+
+    for (const f of compressors.features) {
+      const props = f.properties || {};
+      if (props.hp_kW !== undefined || props.cert_hp !== undefined) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasHP).toBe(true);
+});
+
+test('v06: pump stations have capacity attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.pumps !== undefined);
+
+  const hasCapacity = await p.evaluate(() => {
+    const pumps = window.D.layers.pumps;
+    if (!pumps || !pumps.features) return false;
+
+    for (const f of pumps.features) {
+      const props = f.properties || {};
+      if (props.capacity !== undefined) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasCapacity).toBe(true);
+});
+
+test('v06: stations cluster at continent zoom', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Check that stations are clustered at continent zoom
+  const clustered = await p.evaluate(() => {
+    const compressors = window.D.layers.compressors;
+    if (!compressors) return false;
+
+    // Check if clustering is active (clustered points have different coordinates)
+    const first = compressors.features[0];
+    const second = compressors.features[1];
+    if (!first || !second) return false;
+
+    // In clustered mode, coordinates should be the same for nearby points
+    return first.geometry.coordinates[0] === second.geometry.coordinates[0] &&
+           first.geometry.coordinates[1] === second.geometry.coordinates[1];
+  });
+
+  expect(clustered).toBe(true);
+});
+
+test('v06: compressor stations legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find compressor toggle and click it
+  await p.click('text=Compressor stations');
+  const hidden = await p.evaluate(() => {
+    const compressors = window.D.layers.compressors;
+    return compressors?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Compressor stations');
+  const shown = await p.evaluate(() => {
+    const compressors = window.D.layers.compressors;
+    return !(compressors?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: pump stations legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find pump toggle and click it
+  await p.click('text=Pump stations');
+  const hidden = await p.evaluate(() => {
+    const pumps = window.D.layers.pumps;
+    return pumps?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Pump stations');
+  const shown = await p.evaluate(() => {
+    const pumps = window.D.layers.pumps;
+    return !(pumps?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: storage legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find storage toggle and click it
+  await p.click('text=Storage');
+  const hidden = await p.evaluate(() => {
+    const storage = window.D.layers.storage;
+    return storage?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Storage');
+  const shown = await p.evaluate(() => {
+    const storage = window.D.layers.storage;
+    return !(storage?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: LNG legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find LNG toggle and click it
+  await p.click('text=LNG terminals');
+  const hidden = await p.evaluate(() => {
+    const lng = window.D.layers.lng;
+    return lng?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=LNG terminals');
+  const shown = await p.evaluate(() => {
+    const lng = window.D.layers.lng;
+    return !(lng?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: processing legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find processing toggle and click it
+  await p.click('text=Processing plants');
+  const hidden = await p.evaluate(() => {
+    const processing = window.D.layers.processing;
+    return processing?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Processing plants');
+  const shown = await p.evaluate(() => {
+    const processing = window.D.layers.processing;
+    return !(processing?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: stations have sources and attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const hasSources = await p.evaluate(() => {
+    // Check compressor stations
+    const compressors = window.D.layers.compressors;
+    if (compressors && compressors.features) {
+      for (const f of compressors.features) {
+        const props = f.properties || {};
+        const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+        const hasKeyAttrs = props.operator || props.name || props.hp_kW || props.cert_hp;
+        if (hasSources && hasKeyAttrs) {
+          return true;
+        }
+      }
+    }
+
+    // Check pump stations
+    const pumps = window.D.layers.pumps;
+    if (pumps && pumps.features) {
+      for (const f of pumps.features) {
+        const props = f.properties || {};
+        const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+        const hasKeyAttrs = props.operator || props.name || props.capacity;
+        if (hasSources && hasKeyAttrs) {
+          return true;
+        }
+      }
+    }
+
+    // Check storage
+    const storage = window.D.layers.storage;
+    if (storage && storage.features) {
+      for (const f of storage.features) {
+        const props = f.properties || {};
+        const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+        const hasKeyAttrs = props.operator || props.name;
+        if (hasSources && hasKeyAttrs) {
+          return true;
+        }
+      }
+    }
+
+    // Check LNG
+    const lng = window.D.layers.lng;
+    if (lng && lng.features) {
+      for (const f of lng.features) {
+        const props = f.properties || {};
+        const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+        const hasKeyAttrs = props.operator || props.name;
+        if (hasSources && hasKeyAttrs) {
+          return true;
+        }
+      }
+    }
+
+    // Check processing
+    const processing = window.D.layers.processing;
+    if (processing && processing.features) {
+      for (const f of processing.features) {
+        const props = f.properties || {};
+        const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+        const hasKeyAttrs = props.operator || props.name;
+        if (hasSources && hasKeyAttrs) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  });
+
+  expect(hasSources).toBe(true);
+});
+
+test('v06: compressor stations colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.compressors !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const compressors = window.D.layers.compressors;
+    if (!compressors || !compressors.entities) return false;
+
+    // Check that at least one entity has the correct colour (#3fa7ff - blue)
+    for (const entity of compressors.entities) {
+      const material = entity.point?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #3fa7ff (RGB: 63, 167, 255)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 63 && g === 167 && b === 255;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
+
+test('v06: pump stations colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.pumps !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const pumps = window.D.layers.pumps;
+    if (!pumps || !pumps.entities) return false;
+
+    // Check that at least one entity has the correct colour (#ff8c1a - orange)
+    for (const entity of pumps.entities) {
+      const material = entity.point?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #ff8c1a (RGB: 255, 140, 26)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 255 && g === 140 && b === 26;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
+
+test('v06: storage colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.storage !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const storage = window.D.layers.storage;
+    if (!storage || !storage.entities) return false;
+
+    // Check that at least one entity has the correct colour (#c9a0ff - purple)
+    for (const entity of storage.entities) {
+      const material = entity.point?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #c9a0ff (RGB: 201, 160, 255)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 201 && g === 160 && b === 255;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
+
 test('v06: no NPMS GIS URLs in data files', async () => {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   p.on('pageerror', e => errs.push('pageerror ' + e.message));
