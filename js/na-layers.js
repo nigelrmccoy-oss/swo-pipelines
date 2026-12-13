@@ -3,6 +3,8 @@
 // Colour: #3fa7ff (locked)
 // KW gas layer: #ff8c1a (orange)
 // NGL/HGL layer: #ff4fd8 (pink)
+// Crude oil layer: #e04040 (red)
+// Products layer: #2ecc71 (green)
 // Station/terminal layer colours:
 // Compressor stations: #3fa7ff (blue)
 // Pump stations: #ff8c1a (orange)
@@ -24,6 +26,16 @@ const KW_STATION_SIZE = 6;
 const NGL_HGL_COLOR = '#ff4fd8';
 const NGL_HGL_OPACITY = 0.7;
 const NGL_HGL_WIDTH = 2.5;
+
+// Crude oil layer constants
+const CRUDE_COLOR = '#e04040';
+const CRUDE_OPACITY = 0.7;
+const CRUDE_WIDTH = 2.5;
+
+// Products layer constants
+const PRODUCTS_COLOR = '#2ecc71';
+const PRODUCTS_OPACITY = 0.7;
+const PRODUCTS_WIDTH = 2.5;
 
 // Zoom bands for LOD
 const NA_GAS_LOD = {
@@ -63,6 +75,8 @@ export async function loadNAGas(ctx) {
   try { storageData = await J('data/gis/na_storage.geojson'); } catch {}
   try { lngData = await J('data/gis/na_lng.geojson'); } catch {}
   try { processingData = await J('data/gis/na_processing.geojson'); } catch {}
+  try { crudeData = await J('data/gis/na_crude.geojson'); } catch {}
+  try { productsData = await J('data/gis/na_products.geojson'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -316,6 +330,120 @@ export async function loadNAGas(ctx) {
     });
   }
 
+  // Add crude oil pipelines
+  if (crudeData?.features) {
+    crudeData.features.forEach(f => {
+      const g = f.geometry;
+      if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+      const p = f.properties || {};
+      const id = p.id || `crude-${crudeData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const src = p.source_url || f.source_url;
+      const lic = p.license || f.license;
+
+      // Determine material based on accuracy
+      const accuracy = p.accuracy || (p.source_url?.includes('openstreetmap') ? 'osm' : 'estimate');
+      const isDashed = accuracy === 'estimate';
+      const material = isDashed
+        ? new C.PolylineDashMaterialProperty({
+            color: C.Color.fromCssColorString(CRUDE_COLOR).withAlpha(CRUDE_OPACITY),
+            dashLength: 14
+          })
+        : C.Color.fromCssColorString(CRUDE_COLOR).withAlpha(CRUDE_OPACITY);
+
+      const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+      const entity = entities.add({
+        id: `CRUDE:${id}`,
+        polyline: {
+          positions,
+          width: CRUDE_WIDTH,
+          material,
+          clampToGround: true
+        }
+      });
+
+      entity.swo = {
+        kind: 'gis',
+        layer: 'crude',
+        props: p,
+        src,
+        lic,
+        name,
+        operator: p.operator,
+        product: p.product || 'crude oil',
+        diameter: p.diameter,
+        pressure: p.pressure,
+        capacity: p.capacity,
+        start_date: p.start_date,
+        retired: p.retired,
+        length: p.length,
+        accuracy: accuracy,
+        route_note: accuracy === 'osm' ? 'route follows OSM' : 'route estimated',
+        sources: [src].filter(Boolean)
+      };
+
+      add('crude', entity);
+    });
+  }
+
+  // Add products pipelines
+  if (productsData?.features) {
+    productsData.features.forEach(f => {
+      const g = f.geometry;
+      if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+      const p = f.properties || {};
+      const id = p.id || `products-${productsData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const src = p.source_url || f.source_url;
+      const lic = p.license || f.license;
+
+      // Determine material based on accuracy
+      const accuracy = p.accuracy || (p.source_url?.includes('openstreetmap') ? 'osm' : 'estimate');
+      const isDashed = accuracy === 'estimate';
+      const material = isDashed
+        ? new C.PolylineDashMaterialProperty({
+            color: C.Color.fromCssColorString(PRODUCTS_COLOR).withAlpha(PRODUCTS_OPACITY),
+            dashLength: 14
+          })
+        : C.Color.fromCssColorString(PRODUCTS_COLOR).withAlpha(PRODUCTS_OPACITY);
+
+      const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+      const entity = entities.add({
+        id: `PRODUCTS:${id}`,
+        polyline: {
+          positions,
+          width: PRODUCTS_WIDTH,
+          material,
+          clampToGround: true
+        }
+      });
+
+      entity.swo = {
+        kind: 'gis',
+        layer: 'products',
+        props: p,
+        src,
+        lic,
+        name,
+        operator: p.operator,
+        product: p.product || 'petroleum products',
+        diameter: p.diameter,
+        pressure: p.pressure,
+        capacity: p.capacity,
+        start_date: p.start_date,
+        retired: p.retired,
+        length: p.length,
+        accuracy: accuracy,
+        route_note: accuracy === 'osm' ? 'route follows OSM' : 'route estimated',
+        sources: [src].filter(Boolean)
+      };
+
+      add('products', entity);
+    });
+  }
+
   // Create polyline entities
   const gasLines = [];
   features.forEach(f => {
@@ -386,7 +514,9 @@ export async function loadNAGas(ctx) {
       pumps: pumpData?.features?.length || 0,
       storage: storageData?.features?.length || 0,
       lng: lngData?.features?.length || 0,
-      processing: processingData?.features?.length || 0
+      processing: processingData?.features?.length || 0,
+      crude: crudeData?.features?.length || 0,
+      products: productsData?.features?.length || 0
     }
   };
 }
@@ -434,4 +564,14 @@ export function lngLegend() {
 // Legend HTML for processing plants layer
 export function processingLegend() {
   return `<div data-c="processing"><i style="background:${PROCESSING_COLOR}"></i><label><input type="checkbox" checked> Gas processing plants</label></div>`;
+}
+
+// Legend HTML for crude oil layer
+export function crudeLegend() {
+  return `<div data-c="crude"><i style="background:${CRUDE_COLOR}"></i><label><input type="checkbox" checked> Crude oil pipelines</label></div>`;
+}
+
+// Legend HTML for products layer
+export function productsLegend() {
+  return `<div data-c="products"><i style="background:${PRODUCTS_COLOR}"></i><label><input type="checkbox" checked> Petroleum products pipelines</label></div>`;
 }
