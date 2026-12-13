@@ -1,4 +1,12 @@
-## v0.6 datasets: North America crude oil, petroleum products, and natural gas transmission
+## v0.6 datasets: North America crude oil, petroleum products, natural gas, hydrocarbon gas liquids, and CO2 transmission
+
+## Tools and fetch scripts
+
+- `tools/fetch_eia.py`: Downloads EIA pipeline layers from DOE/NETL FeatureServer at full resolution. Supports optional `--lod` flag for simplified display versions. Licence: U.S. Government public domain.
+- `tools/fetch_na_osm.py`: Fetches North American pipeline data from OpenStreetMap using tiled queries. Tiles are stored in `data/ref/na_raw/` and merged into final output. Licence: © OpenStreetMap contributors (ODbL 1.0).
+- `tools/fetch_nacei.py`: Downloads NACEI energy infrastructure layers (gas/liquids crossings, processing, LNG, refineries, storage). Licence: Open Government Licence - Canada.
+- `tools/fetch_refineries.py`: Fetches operating refinery data from EIA (US), HIFLD (US), NACEI (CA/US/MX), and OSM sources. Merges attributes and tracks conflicts. Licence: mixed (EIA public domain, HIFLD DataLumos DOI 10.3886/E240514V1, NACEI OGL-Canada, OSM ODbL).
+- `tools/overpass.py`: Shared Overpass API helper with local-first strategy (`http://127.0.0.1:12346/api/interpreter` first, then public mirrors).
 
 ## Tools and fetch scripts
 
@@ -16,6 +24,8 @@
 - `data/gis/na_products.geojson`: 329 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/1 (U.S. Government public domain); U.S. EIA petroleum products transmission pipelines (layer 1), hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php; retrieved 2026-12-13
 - `data/gis/na_crude_osm.geojson`: 5,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["usage"="transmission"]["substance"~"oil|crude|petroleum"](15,-130,75,-50);way["man_made"="pipeline"]["substance"~"oil|crude|petroleum"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-12-13
 - `data/gis/na_products_osm.geojson`: 8,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["usage"="transmission"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"](15,-130,75,-50);way["man_made"="pipeline"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-12-13
+- `data/gis/na_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA hydrocarbon gas liquids transmission pipelines (layer 0), hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php; retrieved 2026-12-13
+- `data/gis/na_hgl_osm.geojson`: 2,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["substance"~"ngl|lpg|propane|butane|ethane|ethylene"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-12-13
 - `data/gis/nacei_border_gas.geojson`: 99 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/2 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/nacei_border_liquids.geojson`: 52 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/3 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/osm_canada_pipelines.geojson`: 3204 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:600];area["ISO3166-1"="CA"][admin_level=2]->.a;way["man_made"="pipeline"]["substance"~"^(gas|oil|fuel|natural_gas|crude_oil|ngl|l
@@ -59,7 +69,7 @@ The following public datasets were considered but not included due to unclear li
 - CER Interactive Map centerlines: Canadian Energy Regulator - licensing unclear
 - AER Enhanced Pipeline Graphics: Alberta Energy Regulator - licensing unclear
 
-## Crude oil and petroleum products pipelines
+## Crude oil, petroleum products, and hydrocarbon gas liquids pipelines
 
 ### Crude oil transmission
 - **EIA Layer 2**: 236 features covering major U.S. crude oil trunk lines. Includes `opername`, `pipename`, and length fields. Source: https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/2 (U.S. Government public domain).
@@ -70,6 +80,10 @@ The following public datasets were considered but not included due to unclear li
 - **EIA Layer 1**: 329 features covering major U.S. refined products pipelines. Includes `opername`, `pipename`, and length fields. Source: https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/1 (U.S. Government public domain).
 - **OSM products**: Ways tagged with `substance` values matching "fuel", "gasoline", "diesel", "jet.*fuel", "kerosene", or "petrol". Includes all public tags. Source: Overpass API (ODbL 1.0).
 - **NACEI border crossings**: Same 52 liquid crossing points as crude, covering both product types. Source: https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/3 (OGL-Canada).
+
+### Hydrocarbon Gas Liquids (HGL/NGL) transmission
+- **EIA Layer 0**: 133 features covering major U.S. hydrocarbon gas liquids pipelines. Includes `opername`, `pipename`, and length fields. Source: https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain).
+- **OSM NGL/LPG**: Ways tagged with `substance` values matching "ngl", "lpg", "propane", "butane", "ethane", or "ethylene". Includes all public tags. Source: Overpass API (ODbL 1.0).
 
 ### Data quality notes
 - **Full resolution**: EIA layers are downloaded at full resolution with geometryPrecision=6. No smoothing applied to archival files.
@@ -150,8 +164,19 @@ The following public datasets were considered but not included due to unclear li
 - **Crude oil**: Color `#e04040` (reddish)
 - **Petroleum products**: Color `#2ecc71` (greenish)
 - **Natural gas**: Color `#3fa7ff` (blue)
-- **HGL**: Color `#ff4fd8` (pink)
+- **Hydrocarbon Gas Liquids (HGL/NGL)**: Color `#ff4fd8` (pink)
+- **CO2**: Color `#48c9b0` (teal)
 - **ESTIMATE legs**: Dashed line style for schematic or interpolated segments
+
+## CO2 pipelines
+
+### CO2 transmission
+- **OSM CO2**: Ways tagged with `substance` values matching "carbon_dioxide" or "co2". Includes all public tags. Source: Overpass API (ODbL 1.0).
+- **NETL CO2 (digitized PHMSA)**: 66 features from PHMSA's public "Active CO2 pipelines in the NPMS" map (2023), digitized and hosted by DOE/NETL. Source: https://arcgis.netl.doe.gov/server/rest/services/Hosted/Co2_Transportation_Pipeline_wma84/FeatureServer/0 (U.S. Government public domain). Geometry is approximate; marked with `approximate_geometry: true` in metadata.
+
+### Data quality notes
+- **Digitized CO2 geometry**: The NETL CO2 layer is derived from PHMSA's public map and should be treated as approximate. Do not use for survey-grade analysis.
+- **CO2 color**: `#48c9b0` (teal) to distinguish from other pipeline types.
 
 ## River / strait crossings
 - Straits of Mackinac: Straits of Mackinac (Line 5 dual 20-in) owner  dia  vol  () [src](https://en.wikipedia.org/wiki/Enbridge_Line_5)
