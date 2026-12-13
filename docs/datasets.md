@@ -93,6 +93,26 @@ The following public datasets were considered but not included due to unclear li
 
 ## Stations (coords approximate = town/place)
 
+### Compressor and pump stations
+- **OSM compressor stations**: Points and ways tagged with `man_made=compressor_station` or `pipeline=compressor_station`. Includes name, operator, substance, start_date, and any published horsepower/capacity. Source: Overpass API (ODbL 1.0).
+- **OSM pump stations**: Points and ways tagged with `man_made=pumping_station` or `pipeline=pumping_station`. Includes name, operator, substance, start_date, and any published horsepower/capacity. Source: Overpass API (ODbL 1.0).
+- **HIFLD compressor stations**: NOT included. NASA MapServer and PEDP archives returned 404 on 2026-11-22. Would have included `cert_hp`, operator, pipeline company, status, and source fields if available.
+- **HIFLD petroleum pumping stations**: NOT included. Same archive unavailability as compressors.
+
+### Storage and LNG facilities
+- **NACEI underground storage**: 448 features from NACEI layer 11 (Aug 2017). Includes operator, substance, capacity where published. Source: https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/11 (OGL-Canada).
+- **NACEI LNG terminals**: 15 features from NACEI layer 12 (Aug 2017). Includes operator, capacity where published. Source: https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/12 (OGL-Canada).
+- **PEDP above-ground LNG storage**: NOT included. Page returned 404 on 2026-11-22. Would have included operator, capacity, and storage type if available.
+
+### Gas processing plants
+- **NACEI processing plants**: 1,278 features from NACEI layer 10 (Aug 2017). Includes operator, substance, capacity where published. Source: https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/10 (OGL-Canada).
+
+### Data quality notes
+- **HP conversion**: Horsepower values are converted to kW (1 hp = 0.7457 kW) and displayed as `hp_kW` with original hp in parentheses when published.
+- **ESTIMATE coordinates**: Town-level geocodes from v0.2 are marked as ESTIMATE if still only place-level.
+- **Merge strategy**: Multiple sources are merged by proximity only to attach attributes to already-published sites. No new stations created from midpoints or pipeline vertices.
+- **Fields**: Shared schema includes name, operator, substance, status, hp_kW (when published), capacity (when published), sources[], and conflicts[].
+
 ## GIS datasets (data/gis)
 
 - `data/gis/na_natgas.geojson`: 35,000+ features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA natural gas transmission pipelines (layer 3), hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php; retrieved 2026-11-22
