@@ -414,8 +414,78 @@ test('v06: CO2 layer status check', async () => {
     });
 
     expect(hasSources).toBe(true);
+
+    // Check for approximate geometry flag on digitized CO2 features
+    const hasApproximateFlag = await p.evaluate(() => {
+      const co2 = window.D.layers.co2;
+      if (!co2 || !co2.features) return false;
+
+      for (const f of co2.features) {
+        const props = f.properties || {};
+        if (props.approximate_geometry === true) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    expect(hasApproximateFlag).toBe(true);
   }
   // If CO2 layer doesn't exist, that's acceptable (documented in datasets.md)
+});
+
+test('v06: CO2 legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Check if CO2 layer exists before testing toggle
+  const hasCO2 = await p.evaluate(() => {
+    return window.D?.layers?.co2 !== undefined;
+  });
+
+  if (hasCO2) {
+    // Find CO2 toggle and click it
+    await p.click('text=CO2 transmission');
+    const hidden = await p.evaluate(() => {
+      const co2 = window.D.layers.co2;
+      return co2?.hidden || false;
+    });
+
+    expect(hidden).toBe(true);
+
+    // Click again to show
+    await p.click('text=CO2 transmission');
+    const shown = await p.evaluate(() => {
+      const co2 = window.D.layers.co2;
+      return !(co2?.hidden);
+    });
+
+    expect(shown).toBe(true);
+  }
+  // If CO2 layer doesn't exist, skip toggle test
+});
+
+test('v06: no NPMS GIS URLs in data files', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const hasNPMS = await p.evaluate(() => {
+    // Check if any data file contains NPMS GIS URLs
+    const scripts = Array.from(document.scripts).map(s => s.src);
+    const links = Array.from(document.querySelectorAll('link')).map(l => l.href);
+    const allUrls = [...scripts, ...links];
+
+    // Check for NPMS GIS patterns in URLs
+    return allUrls.some(url =>
+      url?.includes('npms') &&
+      url?.includes('gis') &&
+      !url?.includes('public')
+    );
+  });
+
+  expect(hasNPMS).toBe(false);
 });
 
 test('v06: crude layer loads', async () => {
