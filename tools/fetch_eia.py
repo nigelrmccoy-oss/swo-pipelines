@@ -59,7 +59,8 @@ def fetch_layer(base, lid, name, lod=False):
         "source": f"U.S. EIA pipeline layers, hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php",
         "license": "U.S. Government public domain",
         "retrieved": datetime.now().strftime("%Y-%m-%d"),
-        "features": feats
+        "features": feats,
+        "product_class": "crude" if name == "us_crude" else "products" if name == "us_products" else "gas" if name in ["us_hgl", "us_natgas"] else None
     }
     json.dump(meta, open(out_file, "w"), separators=(",", ":"))
 
