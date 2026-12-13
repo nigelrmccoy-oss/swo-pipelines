@@ -703,6 +703,139 @@ test('v06: processing legend toggle works', async () => {
   expect(shown).toBe(true);
 });
 
+test('v06: refineries layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+  const refineries = await p.evaluate(() => window.D.layers.refineries);
+  expect(refineries).toBeDefined();
+  expect(refineries.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: refineries layer has US, CA, and MX plants', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasCountries = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    const countries = new Set();
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (props.country) {
+        countries.add(props.country);
+      }
+    }
+    return countries.has('US') && countries.has('CA') && countries.has('MX');
+  });
+
+  expect(hasCountries).toBe(true);
+});
+
+test('v06: refineries layer colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.entities) return false;
+
+    // Check that at least one entity has the correct colour (#ffd700 - gold)
+    for (const entity of refineries.entities) {
+      const material = entity.point?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #ffd700 (RGB: 255, 215, 0)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 255 && g === 215 && b === 0;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
+
+test('v06: refineries layer has sources and attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasSources = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    // Check that at least one feature has sources and key attributes
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+      const hasKeyAttrs = props.operator || props.name || props.capacities;
+      if (hasSources && hasKeyAttrs) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasSources).toBe(true);
+});
+
+test('v06: refineries legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find refineries toggle and click it
+  await p.click('text=Operating refineries');
+  const hidden = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    return refineries?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Operating refineries');
+  const shown = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    return !(refineries?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: known-closed plant is not shown', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasClosedPlant = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    // Check for a known closed plant (e.g., Philadelphia Energy Solutions)
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (props.name && props.name.includes('Philadelphia Energy Solutions')) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasClosedPlant).toBe(false);
+});
+
 test('v06: stations have sources and attributes', async () => {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   p.on('pageerror', e => errs.push('pageerror ' + e.message));
