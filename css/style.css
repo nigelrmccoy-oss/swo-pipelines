@@ -71,6 +71,10 @@ main { position:absolute; top:84px; bottom:24px; left:0; right:0; }
 #mapLegend div[data-c="lng"] i { background:#ffd700; }
 #mapLegend div[data-c="processing"] i { background:#4aa3ff; }
 
+/* v0.6: Crude oil and products pipelines */
+#mapLegend div[data-c="crude"] i { background:#e04040; }
+#mapLegend div[data-c="products"] i { background:#2ecc71; }
+
 /* SWO S3: CSS for dashed ESTIMATE legend swatches and KW gas colour */
 .legend i.dashed { background:none !important; border-top:3px dashed currentColor; height:0; }
 .legend [data-c=kw_gas] i { background: #ff8c1a }
