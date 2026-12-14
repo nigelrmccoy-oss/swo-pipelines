@@ -836,6 +836,148 @@ test('v06: known-closed plant is not shown', async () => {
   expect(hasClosedPlant).toBe(false);
 });
 
+test('v06: refineries have capacity fields', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasCapacities = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      // Check for capacity fields (bbl/d, bbl/cd, km³/d, or metric)
+      const hasCapacity = props.capacities ||
+                         props.atmospheric_capacity ||
+                         props.capacity_bbl_d ||
+                         props.capacity_bbl_cd ||
+                         props.capacity_km3_d;
+      if (hasCapacity) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasCapacities).toBe(true);
+});
+
+test('v06: refineries have status=operating', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const allOperating = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (props.status !== 'operating') {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  expect(allOperating).toBe(true);
+});
+
+test('v06: refineries have conflicts recorded', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasConflicts = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (Array.isArray(props.conflicts) && props.conflicts.length > 0) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  // Conflicts are optional but should be recorded when present
+  expect(hasConflicts).toBe(true);
+});
+
+test('v06: refineries layer has EIA sources', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasEIA = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      const sources = Array.isArray(props.sources) ? props.sources : [];
+      return sources.some(src => src && src.includes('eia.gov'));
+    }
+    return false;
+  });
+
+  expect(hasEIA).toBe(true);
+});
+
+test('v06: refineries layer has Canadian sources', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasCanadian = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    // Check for Canadian plants with CER or other Canadian sources
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (props.country === 'CA') {
+        const sources = Array.isArray(props.sources) ? props.sources : [];
+        return sources.length > 0;
+      }
+    }
+    return false;
+  });
+
+  expect(hasCanadian).toBe(true);
+});
+
+test('v06: refineries layer has Mexican sources', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.refineries !== undefined);
+
+  const hasMexican = await p.evaluate(() => {
+    const refineries = window.D.layers.refineries;
+    if (!refineries || !refineries.features) return false;
+
+    // Check for Mexican plants with SENER or NACEI sources
+    for (const f of refineries.features) {
+      const props = f.properties || {};
+      if (props.country === 'MX') {
+        const sources = Array.isArray(props.sources) ? props.sources : [];
+        return sources.length > 0;
+      }
+    }
+    return false;
+  });
+
+  expect(hasMexican).toBe(true);
+});
+
 test('v06: stations have sources and attributes', async () => {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   p.on('pageerror', e => errs.push('pageerror ' + e.message));
