@@ -19,6 +19,14 @@ const COARSE_KM = 25; // straight runs longer than this are schematic (EIA liqui
 
 const imagery = new C.UrlTemplateImageryProvider({ url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maximumLevel: 19,
   credit: 'Powered by Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
+// Hook Esri World Imagery to use the persistent cache
+imagery.requestImage = async function (x, y, level) {
+  const { cachedBlob } = await import('./mapcache.js');
+  const url = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${level}/${y}/${x}`;
+  const key = `v1:esri:${level}/${y}/${x}`;
+  const blob = await cachedBlob(url, key);
+  return createImageBitmap(blob);
+};
 const viewer = new C.Viewer('globe', { baseLayer: new C.ImageryLayer(imagery), terrainProvider: makeTerrain(), geocoder: false, baseLayerPicker: false, timeline: false, animation: false,
   homeButton: false, sceneModePicker: false, navigationHelpButton: false, infoBox: false, selectionIndicator: false, fullscreenButton: false, requestRenderMode: false });
 viewer.scene.globe.depthTestAgainstTerrain = false; viewer.scene.globe.maximumScreenSpaceError = 1.5; viewer.scene.skyAtmosphere.show = true;
