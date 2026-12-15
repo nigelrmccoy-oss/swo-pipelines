@@ -1,0 +1,646 @@
+{
+"Abilene, TX": {
+"lat": 32.4536,
+"lon": -99.7311,
+"osm": "relation/3488539",
+"query": "Abilene, TX",
+"match": "Abilene, Taylor County, Texas, United States"
+},
+"Albany, NY": {
+"lat": 42.6512,
+"lon": -73.755,
+"osm": "relation/175549",
+"query": "Albany, NY",
+"match": "City of Albany, Albany County, New York, United States"
+},
+"Alma, MI": {
+"lat": 43.3789,
+"lon": -84.6597,
+"osm": "relation/135160",
+"query": "Alma, MI",
+"match": "Alma, Gratiot County, Michigan, 48801, United States"
+},
+"Arkansas City, KS": {
+"lat": 37.0623,
+"lon": -97.0388,
+"osm": "relation/130164",
+"query": "Arkansas City, KS",
+"match": "Arkansas City, Cowley County, Kansas, 67005, United States"
+},
+"Augusta, KS": {
+"lat": 37.6809,
+"lon": -96.9771,
+"osm": "relation/129756",
+"query": "Augusta, KS",
+"match": "Augusta, Butler County, Kansas, 67010, United States"
+},
+"Bakersfield, CA": {
+"lat": 35.3739,
+"lon": -119.0195,
+"osm": "relation/113006",
+"query": "Bakersfield, CA",
+"match": "Bakersfield, Kern County, California, United States"
+},
+"Belle Chasse, LA": {
+"lat": 29.8549,
+"lon": -89.9906,
+"osm": "relation/131694",
+"query": "Belle Chasse, LA",
+"match": "Belle Chasse, Plaquemines Parish, Louisiana, 70037, United States"
+},
+"Bloomfield, NM": {
+"lat": 36.7111,
+"lon": -107.9845,
+"osm": "relation/171271",
+"query": "Bloomfield, NM",
+"match": "Bloomfield, San Juan County, New Mexico, 87413, United States"
+},
+"Blue Island, IL": {
+"lat": 41.6573,
+"lon": -87.6799,
+"osm": "relation/123134",
+"query": "Blue Island, IL",
+"match": "Blue Island, Calumet Township, Cook County, Illinois, 60406, United States"
+},
+"Carson City, MI": {
+"lat": 43.177,
+"lon": -84.8464,
+"osm": "relation/134745",
+"query": "Carson City, MI",
+"match": "Carson City, Montcalm County, Michigan, 48811, United States"
+},
+"Carson, CA": {
+"lat": 33.8322,
+"lon": -118.2518,
+"osm": "relation/3503685",
+"query": "Carson, CA",
+"match": "Carson, Los Angeles County, California, United States"
+},
+"Casper, WY": {
+"lat": 42.8501,
+"lon": -106.3251,
+"osm": "relation/252231",
+"query": "Casper, WY",
+"match": "Casper, Natrona County, Wyoming, United States"
+},
+"Channelview, TX": {
+"lat": 29.7761,
+"lon": -95.1147,
+"osm": "node/151739376",
+"query": "Channelview, TX",
+"match": "Channelview, Harris County, Texas, 77530, United States"
+},
+"Cheyenne, WY": {
+"lat": 41.14,
+"lon": -104.8202,
+"osm": "relation/252208",
+"query": "Cheyenne, WY",
+"match": "Cheyenne, Laramie County, Wyoming, United States"
+},
+"Chuch Point, LA": {
+"lat": 30.4031,
+"lon": -92.2148,
+"osm": "relation/131985",
+"query": "Church Point, LA",
+"match": "Church Point, Acadia Parish, Louisiana, 70525, United States"
+},
+"Convent, LA": {
+"lat": 30.0206,
+"lon": -90.8297,
+"osm": "node/151713467",
+"query": "Convent, LA",
+"match": "Convent, Saint James Parish, Louisiana, 70723, United States"
+},
+"Coolidge, AZ": {
+"lat": 32.9775,
+"lon": -111.5238,
+"osm": "relation/110770",
+"query": "Coolidge, AZ",
+"match": "Coolidge, Pinal County, Arizona, United States"
+},
+"Cordova, AL": {
+"lat": 33.7597,
+"lon": -87.1832,
+"osm": "relation/13708080",
+"query": "Cordova, AL",
+"match": "Cordova, Walker County, Alabama, 35550, United States"
+},
+"Corpus Christi, TX": {
+"lat": 27.7961,
+"lon": -97.4041,
+"osm": "relation/253988",
+"query": "Corpus Christi, TX",
+"match": "Corpus Christi, Nueces County, Texas, United States"
+},
+"Cyril, OK": {
+"lat": 34.8965,
+"lon": -98.2006,
+"osm": "relation/185297",
+"query": "Cyril, OK",
+"match": "Cyril, Caddo County, Oklahoma, 73029, United States"
+},
+"Dickinson, ND": {
+"lat": 46.8792,
+"lon": -102.7896,
+"osm": "relation/181695",
+"query": "Dickinson, ND",
+"match": "Dickinson, Stark County, North Dakota, United States"
+},
+"Douglas, WY": {
+"lat": 42.7596,
+"lon": -105.3826,
+"osm": "relation/252253",
+"query": "Douglas, WY",
+"match": "Douglas, Converse County, Wyoming, 82633, United States"
+},
+"Douglasville, GA": {
+"lat": 33.7515,
+"lon": -84.7477,
+"osm": "relation/119970",
+"query": "Douglasville, GA",
+"match": "Douglasville, Douglas County, Georgia, United States"
+},
+"Dubach, LA": {
+"lat": 32.699,
+"lon": -92.6568,
+"osm": "relation/131955",
+"query": "Dubach, LA",
+"match": "Dubach, Lincoln Parish, Louisiana, United States"
+},
+"El Dorado, KS": {
+"lat": 37.8173,
+"lon": -96.8537,
+"osm": "relation/129764",
+"query": "El Dorado, KS",
+"match": "El Dorado, Butler County, Kansas, 67042, United States"
+},
+"El Paso, TX": {
+"lat": 31.7601,
+"lon": -106.487,
+"osm": "relation/113919",
+"query": "El Paso, TX",
+"match": "El Paso, El Paso County, Texas, United States"
+},
+"Fredonia, AZ": {
+"lat": 36.9499,
+"lon": -112.5253,
+"osm": "relation/110847",
+"query": "Fredonia, AZ",
+"match": "Fredonia, Coconino County, Arizona, United States"
+},
+"Fruita, CO": {
+"lat": 39.1589,
+"lon": -108.7336,
+"osm": "relation/112557",
+"query": "Fruita, CO",
+"match": "Fruita, Mesa County, Colorado, 81521, United States"
+},
+"Gallup, NM": {
+"lat": 35.5284,
+"lon": -108.7439,
+"osm": "relation/171269",
+"query": "Gallup, NM",
+"match": "Gallup, McKinley County, New Mexico, 87301, United States"
+},
+"Greensboro, NC": {
+"lat": 36.0726,
+"lon": -79.792,
+"osm": "relation/180261",
+"query": "Greensboro, NC",
+"match": "Greensboro, Guilford County, North Carolina, United States"
+},
+"Guayama, PR": {
+"lat": 18.018,
+"lon": -66.1465,
+"osm": "relation/4467974",
+"query": "Guayama, Puerto Rico",
+"match": "Guayama, Puerto Rico, United States"
+},
+"Hartford, IL": {
+"lat": 38.8334,
+"lon": -90.0959,
+"osm": "relation/126635",
+"query": "Hartford, IL",
+"match": "Hartford, Madison County, Illinois, 62048, United States"
+},
+"Hercules, CA": {
+"lat": 38.0171,
+"lon": -122.2886,
+"osm": "relation/2832943",
+"query": "Hercules, CA",
+"match": "Hercules, Contra Costa County, California, 94547, United States"
+},
+"Houston, TX": {
+"lat": 29.7589,
+"lon": -95.3677,
+"osm": "relation/2688911",
+"query": "Houston, TX",
+"match": "Houston, Harris County, Texas, United States"
+},
+"Indianapolis, IN": {
+"lat": 39.7683,
+"lon": -86.1584,
+"osm": "relation/18438530",
+"query": "Indianapolis, IN",
+"match": "Indianapolis, Center Township, Marion County, Indiana, United States"
+},
+"Jackson, TX": {
+"lat": 28.9224,
+"lon": -96.5556,
+"osm": "relation/1837671",
+"query": "Jackson, TX",
+"match": "Jackson County, Texas, United States"
+},
+"Jennings, LA": {
+"lat": 30.2224,
+"lon": -92.6571,
+"osm": "relation/132136",
+"query": "Jennings, LA",
+"match": "Jennings, Jefferson Davis Parish, Louisiana, 70546, United States"
+},
+"Kenai, AK": {
+"lat": 60.5544,
+"lon": -151.2583,
+"osm": "relation/11833186",
+"query": "Kenai, AK",
+"match": "Kenai, Kenai Peninsula Borough, Alaska, 99511, United States"
+},
+"Kilgore, TX": {
+"lat": 32.3867,
+"lon": -94.8755,
+"osm": "relation/8367283",
+"query": "Kilgore, TX",
+"match": "Kilgore, Gregg County, Texas, United States"
+},
+"Kingshill, VI": {
+"lat": 17.7225,
+"lon": -64.7827,
+"osm": "node/9762829029",
+"query": "Kingshill, U.S. Virgin Islands",
+"match": "Kingshill, Saint Croix District, United States Virgin Islands, 00822, United Sta"
+},
+"Lake Charles, LA": {
+"lat": 30.2305,
+"lon": -93.217,
+"osm": "relation/132126",
+"query": "Lake Charles, LA",
+"match": "Lake Charles, Calcasieu Parish, Louisiana, United States"
+},
+"Laketon, IN": {
+"lat": 40.9742,
+"lon": -85.8358,
+"osm": "relation/12093101",
+"query": "Laketon, IN",
+"match": "Laketon, Wabash County, Indiana, 46943, United States"
+},
+"Lawrenceville, IL": {
+"lat": 38.7292,
+"lon": -87.6817,
+"osm": "relation/126967",
+"query": "Lawrenceville, IL",
+"match": "Lawrenceville, Lawrence County, Illinois, 62439, United States"
+},
+"Lisbon, LA": {
+"lat": 32.7856,
+"lon": -92.8586,
+"osm": "relation/132088",
+"query": "Lisbon, LA",
+"match": "Lisbon, Claiborne Parish, Louisiana, United States"
+},
+"Long Beach, CA": {
+"lat": 33.769,
+"lon": -118.1916,
+"osm": "relation/112100",
+"query": "Long Beach, CA",
+"match": "Long Beach, Los Angeles County, California, United States"
+},
+"Longview, TX": {
+"lat": 32.5007,
+"lon": -94.7405,
+"osm": "relation/113276",
+"query": "Longview, TX",
+"match": "Longview, Gregg County, Texas, United States"
+},
+"Los Angeles, CA": {
+"lat": 34.0537,
+"lon": -118.2428,
+"osm": "relation/207359",
+"query": "Los Angeles, CA",
+"match": "Los Angeles, Los Angeles County, California, United States"
+},
+"Lumberton, MS": {
+"lat": 31.0011,
+"lon": -89.4521,
+"osm": "relation/7151483",
+"query": "Lumberton, MS",
+"match": "Lumberton, Lamar County, Mississippi, 39455, United States"
+},
+"Marcus Hook, PA": {
+"lat": 39.8196,
+"lon": -75.418,
+"osm": "relation/187613",
+"query": "Marcus Hook, PA",
+"match": "Marcus Hook, Delaware County, Pennsylvania, United States"
+},
+"Martinez, CA": {
+"lat": 38.0139,
+"lon": -122.1339,
+"osm": "relation/112189",
+"query": "Martinez, CA",
+"match": "Martinez, Contra Costa County, California, 94553, United States"
+},
+"McKittrick, CA": {
+"lat": 35.2954,
+"lon": -119.6296,
+"osm": "relation/19950369",
+"query": "McKittrick, CA",
+"match": "McKittrick, Kern County, California, 93251, United States"
+},
+"Mobile, AL": {
+"lat": 30.6913,
+"lon": -88.0438,
+"osm": "relation/254046",
+"query": "Mobile, AL",
+"match": "Mobile, Mobile County, Alabama, United States"
+},
+"North Pole, AK": {
+"lat": 64.751,
+"lon": -147.3493,
+"osm": "relation/16770790",
+"query": "North Pole, AK",
+"match": "North Pole, Fairbanks North Star Borough, Alaska, United States"
+},
+"Odessa, TX": {
+"lat": 31.8457,
+"lon": -102.3677,
+"osm": "relation/2336480",
+"query": "Odessa, TX",
+"match": "Odessa, Ector County, Texas, United States"
+},
+"Oxnard, CA": {
+"lat": 34.1976,
+"lon": -119.1804,
+"osm": "relation/112583",
+"query": "Oxnard, CA",
+"match": "Oxnard, Ventura County, California, United States"
+},
+"Paramount, CA": {
+"lat": 33.8989,
+"lon": -118.171,
+"osm": "relation/3519954",
+"query": "Paramount, CA",
+"match": "Paramount, Los Angeles County, California, 90723, United States"
+},
+"Paulsboro, NJ": {
+"lat": 39.8304,
+"lon": -75.2405,
+"osm": "relation/170499",
+"query": "Paulsboro, NJ",
+"match": "Paulsboro, Gloucester County, New Jersey, United States"
+},
+"Perth Amboy, NJ": {
+"lat": 40.5133,
+"lon": -74.2724,
+"osm": "relation/170538",
+"query": "Perth Amboy, NJ",
+"match": "Perth Amboy, Middlesex County, New Jersey, 08861, United States"
+},
+"Philadelphia, PA": {
+"lat": 39.9527,
+"lon": -75.1635,
+"osm": "relation/188022",
+"query": "Philadelphia, PA",
+"match": "Philadelphia, Philadelphia County, Pennsylvania, United States"
+},
+"Philipsburg, KS": {
+"lat": 46.3322,
+"lon": -113.2945,
+"osm": "relation/142442",
+"query": "Philipsburg, KS",
+"match": "Philipsburg, Granite County, Montana, United States"
+},
+"Ponce, PR": {
+"lat": 18.0668,
+"lon": -66.614,
+"osm": "relation/4467915",
+"query": "Ponce, Puerto Rico",
+"match": "Ponce, Puerto Rico, United States"
+},
+"Port Reading, NJ": {
+"lat": 40.56,
+"lon": -74.2411,
+"osm": "relation/170806",
+"query": "Port Reading, NJ",
+"match": "Port Reading, Woodbridge Township, Middlesex County, New Jersey, 07064, United S"
+},
+"Portland, OR": {
+"lat": 45.5202,
+"lon": -122.6742,
+"osm": "relation/186579",
+"query": "Portland, OR",
+"match": "Portland, Multnomah County, Oregon, United States"
+},
+"Purvis, MS": {
+"lat": 31.1443,
+"lon": -89.407,
+"osm": "relation/13853241",
+"query": "Purvis, MS",
+"match": "Purvis, Lamar County, Mississippi, United States"
+},
+"Richmond Beach, WA": {
+"lat": 47.7696,
+"lon": -122.3902,
+"osm": "relation/17730097",
+"query": "Richmond Beach, WA",
+"match": "Richmond Beach, Shoreline, King County, Washington, United States"
+},
+"Richmond, VA": {
+"lat": 37.5385,
+"lon": -77.4343,
+"osm": "relation/3864712",
+"query": "Richmond, VA",
+"match": "Richmond, Virginia, United States"
+},
+"Rodeo, CA": {
+"lat": 38.0363,
+"lon": -122.255,
+"osm": "relation/19991676",
+"query": "Rodeo, CA",
+"match": "Rodeo, Hercules, Contra Costa County, California, 94572, United States"
+},
+"Roosevelt, UT": {
+"lat": 40.2994,
+"lon": -109.9888,
+"osm": "relation/198986",
+"query": "Roosevelt, UT",
+"match": "Roosevelt, Duchesne County, Utah, 84066, United States"
+},
+"Rouseville, PA": {
+"lat": 41.4689,
+"lon": -79.6909,
+"osm": "relation/187831",
+"query": "Rouseville, PA",
+"match": "Rouseville, Venango County, Pennsylvania, 16344, United States"
+},
+"Saint Mary's, WV": {
+"lat": 38.4312,
+"lon": -82.4005,
+"osm": "way/463926917",
+"query": "Saint Mary's, WV",
+"match": "Saint Mary's Medical Center, 2900, 1st Avenue, Huntington, Cabell County, West V"
+},
+"Saint Rose, LA": {
+"lat": 29.9469,
+"lon": -90.3231,
+"osm": "relation/131713",
+"query": "Saint Rose, LA",
+"match": "St. Rose, Saint Charles Parish, Louisiana, 70087, United States"
+},
+"San Juan, PR": {
+"lat": 18.3842,
+"lon": -66.0534,
+"osm": "relation/4468264",
+"query": "San Juan, Puerto Rico",
+"match": "San Juan, Puerto Rico, United States"
+},
+"San Leon, TX": {
+"lat": 29.4867,
+"lon": -94.9216,
+"osm": "node/151419309",
+"query": "San Leon, TX",
+"match": "San Leon, Galveston County, Texas, 77395, United States"
+},
+"Santa Fe Springs, CA": {
+"lat": 33.9481,
+"lon": -118.0691,
+"osm": "relation/2312767",
+"query": "Santa Fe Springs, CA",
+"match": "Santa Fe Springs, Los Angeles County, California, 90670, United States"
+},
+"Santa Maria, CA": {
+"lat": 34.9531,
+"lon": -120.4359,
+"osm": "relation/9926229",
+"query": "Santa Maria, CA",
+"match": "Santa Maria, Santa Barbara County, California, United States"
+},
+"Savannah, GA": {
+"lat": 32.079,
+"lon": -81.0921,
+"osm": "relation/119867",
+"query": "Savannah, GA",
+"match": "Savannah, Chatham County, Georgia, United States"
+},
+"Somerset, KY": {
+"lat": 37.092,
+"lon": -84.6041,
+"osm": "relation/130829",
+"query": "Somerset, KY",
+"match": "Somerset, Pulaski County, Kentucky, United States"
+},
+"Stephens, AR": {
+"lat": 33.4112,
+"lon": -93.0696,
+"osm": "relation/6603676",
+"query": "Stephens, AR",
+"match": "Stephens, Ouachita County, Arkansas, United States"
+},
+"Stonewall, LA": {
+"lat": 32.2818,
+"lon": -93.8241,
+"osm": "relation/132249",
+"query": "Stonewall, LA",
+"match": "Stonewall, DeSoto Parish, Louisiana, 71078, United States"
+},
+"Tacoma, WA": {
+"lat": 47.2455,
+"lon": -122.4383,
+"osm": "relation/8348295",
+"query": "Tacoma, WA",
+"match": "Tacoma, Pierce County, Washington, United States"
+},
+"Thomas, OK": {
+"lat": 35.7442,
+"lon": -98.7476,
+"osm": "relation/184918",
+"query": "Thomas, OK",
+"match": "Thomas, Custer County, Oklahoma, United States"
+},
+"Tonopah, NV": {
+"lat": 38.1001,
+"lon": -117.2251,
+"osm": "relation/170155",
+"query": "Tonopah, NV",
+"match": "Tonopah, Nye County, Nevada, United States"
+},
+"Troy, IN": {
+"lat": 37.9953,
+"lon": -86.7978,
+"osm": "relation/127479",
+"query": "Troy, IN",
+"match": "Troy, Perry County, Indiana, United States"
+},
+"Vicksburg, MS": {
+"lat": 32.3528,
+"lon": -90.8777,
+"osm": "relation/7146560",
+"query": "Vicksburg, MS",
+"match": "Vicksburg, Warren County, Mississippi, United States"
+},
+"Westville, NJ": {
+"lat": 39.8701,
+"lon": -75.1265,
+"osm": "relation/170492",
+"query": "Westville, NJ",
+"match": "Westville, Gloucester County, New Jersey, United States"
+},
+"Wichita, KS": {
+"lat": 37.6922,
+"lon": -97.3375,
+"osm": "relation/129814",
+"query": "Wichita, KS",
+"match": "Wichita, Sedgwick County, Kansas, United States"
+},
+"Wickett, TX": {
+"lat": 31.5689,
+"lon": -103.0037,
+"osm": "relation/6587607",
+"query": "Wickett, TX",
+"match": "Wickett, Ward County, Texas, 79788, United States"
+},
+"Yabucoa, PR": {
+"lat": 18.0687,
+"lon": -65.9036,
+"osm": "relation/4468245",
+"query": "Yabucoa, Puerto Rico",
+"match": "Yabucoa, Puerto Rico, 00767, United States"
+},
+"Yorktown, VA": {
+"lat": 37.2357,
+"lon": -76.5136,
+"osm": "relation/207074",
+"query": "Yorktown, VA",
+"match": "Yorktown, York County, Virginia, United States"
+},
+"Dartmouth, NS": {
+"lat": 44.68,
+"lon": -63.572,
+"osm": "relation/9092242",
+"query": "Dartmouth, NS",
+"match": "Dartmouth, Halifax Regional Municipality, Halifax County, Nova Scotia, Canada"
+},
+"Bowden, AB": {
+"lat": 51.9327,
+"lon": -114.0346,
+"osm": "relation/4209895",
+"query": "Bowden, AB",
+"match": "Town of Bowden, Alberta, T0M 0K0, Canada"
+},
+"Come By Chance, NL": {
+"lat": 47.846,
+"lon": -53.9844,
+"osm": "relation/2834725",
+"query": "Come By Chance, NL",
+"match": "Come By Chance, Newfoundland, Newfoundland and Labrador, Canada"
+}
+}

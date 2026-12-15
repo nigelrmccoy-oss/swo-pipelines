@@ -575,3 +575,14 @@ export function crudeLegend() {
 export function productsLegend() {
   return `<div data-c="products"><i style="background:${PRODUCTS_COLOR}"></i><label><input type="checkbox" checked> Petroleum products pipelines</label></div>`;
 }
+
+// v0.6 Old refineries (closed / converted / never-operated plants, all of North America): data/old_refineries.json
+// (EIA Table 13, CER, company sources; ESTIMATE city coordinates). Pins join main.js group 'decom' (the Old refineries toggle).
+const OLD_REFINERY_COLOR = '#6e6e6e';
+export async function loadOldRefineries(ctx) {
+  const { J, pin } = ctx;
+  let d;
+  try { d = await J('data/old_refineries.json'); } catch { return { sites: [], info: null }; }
+  for (const s of d.sites) pin('OR:' + s.id, s.lon, s.lat, OLD_REFINERY_COLOR, '⊘ ' + s.name, { kind: 'fac', x: s }, 'decom', 11, '#ff3b3b');
+  return { sites: d.sites, info: { n: d.sites.length, generated: d.generated, sources: d.sources } };
+}
