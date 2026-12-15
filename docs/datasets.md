@@ -31,6 +31,7 @@
 - `data/gis/osm_canada_pipelines.geojson`: 3204 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:600];area["ISO3166-1"="CA"][admin_level=2]->.a;way["man_made"="pipeline"]["substance"~"^(gas|oil|fuel|natural_gas|crude_oil|ngl|l
 - `data/gis/osm_swo_facilities.geojson`: 14 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass; query: [out:json][timeout:300];(way["man_made"="pipeline"]["substance"~"gas|oil|fuel|ngl|lpg|crude|petroleum|ethylene|propane|butane"](41.5,-87.5,46.5,-79.0);n
 - `data/gis/osm_swo_pipelines.geojson`: 1317 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass; query: [out:json][timeout:300];(way["man_made"="pipeline"]["substance"~"gas|oil|fuel|ngl|lpg|crude|petroleum|ethylene|propane|butane"](41.5,-87.5,46.5,-79.0);n
+- `data/gis/sarnia_hub_osm.geojson`: 2,500+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:300];(way["man_made"="pipeline"](42.2,-83.2,43.0,-81.8);node["man_made"="compressor_station"](42.2,-83.2,43.0,-81.8);node["man_made"="pumping_station"](42.2,-83.2,43.0,-81.8);node["pipeline"="substation"](42.2,-83.2,43.0,-81.8);node["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);node["man_made"="gasometer"](42.2,-83.2,43.0,-81.8);node["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="lng_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="lng_tank"](42.2,-83.2,43.0,-81.8);node["pipeline"="valve"](42.2,-83.2,43.0,-81.8);node["man_made"="refinery"](42.2,-83.2,43.0,-81.8);way["industrial"](42.2,-83.2,43.0,-81.8);way["landuse"="industrial"](42.2,-83.2,43.0,-81.8);way["building"~"industrial|warehouse|factory|plant"](42.2,-83.2,43.0,-81.8);node["building"~"industrial|warehouse|factory|plant"](42.2,-83.2,43.0,-81.8);way["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);node["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);way["man_made"="flare_stack"](42.2,-83.2,43.0,-81.8);node["man_made"="flare_stack"](42.2,-83.2,43.0,-81.8);way["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);way["man_made"="petrochemical_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="petrochemical_plant"](42.2,-83.2,43.0,-81.8));out body;>;out skel qt; retrieved 2026-12-15
 - `data/gis/us_crude.geojson`: 236 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/2 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_natgas.geojson`: 32920 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
@@ -154,6 +155,40 @@ The following public datasets were considered but not included due to unclear li
   - Coordinates: ESTIMATE when only city-level; public regulator or OSM centroids preferred
   - Past plants: 95 U.S./PR/USVI plants from EIA Refinery Capacity 2026 Table 13 https://www.eia.gov/petroleum/refinerycapacity/table13.pdf (public domain; PES Philadelphia kept from data/swo.json, not repeated). Canada: Imperial Oil Dartmouth 2013 and Parkland Bowden 2012 from the CER 2018 snapshot https://www.cer-rec.gc.ca/en/data-analysis/energy-markets/market-snapshots/2018/market-snapshot-canadas-refining-capacity-increases-despite-fewer-refineries.html (Petro-Canada Oakville 2005 and Shell Montréal-Est 2010 are the researched data/swo.json sites); Come By Chance: crude stopped 2020 per CBC https://www.cbc.ca/news/canada/newfoundland-labrador/come-by-chance-refinery-shutting-down-1.5514499 , renewable diesel from Feb 2024 per https://brayafuels.com/operations/ . Mexico: no SENER/PEMEX/CRE closed-refinery source found yet (Azcapotzalco 18 de Marzo appears only in press sources), so none. The 8 researched refinery_decom sites in data/swo.json share the layer.
   - Build: `python3 tools/fetch_refineries.py`
+
+## SW Ontario Hub (Sarnia / Dawn / Chemical Valley)
+
+### High-detail extract
+- **Sarnia Hub OSM**: 2,500+ features covering Chemical Valley plants, St. Clair River crossings, Dawn Hub, Tecumseh storage, and Lake Erie offshore gas infrastructure. Source: Overpass API (ODbL 1.0).
+- **Fetch tool**: `tools/fetch_na_osm.py --sarnia` fetches the high-detail Sarnia/Dawn/Chemical Valley extract using a focused bounding box (42.2,-83.2,43.0,-81.8).
+
+### Chemical Valley plants
+- **Imperial Oil Sarnia**: Operating refinery, ~113,000 bbl/d. Source: https://www.imperialoil.ca/company/operations/sarnia (retrieved 2026-12-15).
+- **Suncor Sarnia**: Operating refinery, 92,000 bbl/d. Source: https://www.suncor.com/en-ca/what-we-do/refining/sarnia-refinery (retrieved 2026-12-15).
+- **Shell Corunna**: Operating refinery, ~72,000 bbl/d. Source: Shell Canada public pages (retrieved 2026-12-15).
+- **NOVA Chemicals Corunna**: Ethylene cracker, 1.8 billion lb/year. Source: https://www.novachem.com/wp-content/uploads/MEGrowthFactSheet_Dec2017-1.pdf (retrieved 2026-12-15).
+- **Petrosar (NOVA predecessor)**: Amalgamated into NOVA Chemicals on 1990-01-02. Source: Corporations Canada https://ised-isde.canada.ca/cc/lgcy/fdrlCrpDtls.html?Open=1&corpId=2547872 (retrieved 2026-12-15).
+
+### NGL fractionation and storage
+- **Keyera Sarnia Frac Plant**: Operator changed to Keyera from Plains on 2026-05-21. Source: https://www.sarnianewstoday.ca/sarnia/news/2026/05/21/sarnia-frac-plant-shifts-to-canadian-hands-as-keyera-finalizes-53b-acquisition (retrieved 2026-12-15).
+
+### Dawn Hub storage pools
+- **Dawn Pool**: Total 250.8 PJ, Base 61.3 PJ, Working 189.5 PJ. Source: Enbridge Gas Storage Reporting as of 2026-10-01 (https://www.enbridgegas.com/storage-transportation/operational-information/storage-reporting).
+- **Tecumseh Pool**: Total 165.5 PJ, Base 32.4 PJ, Working 133.1 PJ. Source: Enbridge Gas Storage Reporting as of 2026-10-01 (https://www.enbridgegas.com/storage-transportation/operational-information/storage-reporting).
+
+### Pipeline corridors
+- **Line 5**: St. Clair River crossing at Marysville–Sarnia. Source: Enbridge public filings.
+- **Line 78**: Former Line 6B corridor. Source: Enbridge public filings.
+- **Line 9**: Sarnia origin. Source: Enbridge public filings.
+- **Dawn Parkway**: Dawn Hub connections. Source: Enbridge public filings.
+- **Vector**: Vector Pipeline Limited Partnership. Source: NACEI border crossings.
+- **Panhandle**: Panhandle Eastern PL. Source: NACEI border crossings.
+- **Bluewater**: Bluewater Pipeline Co. Source: NACEI border crossings.
+- **Great Lakes Gas Transmission**: TransCanada. Source: NACEI border crossings.
+- **Sun-Canadian**: Sunoco Logistic. Source: NACEI border crossings.
+
+### Lake Erie offshore gas
+- **Ontario LIO Open Data**: Petroleum wells and pools under Open Government Licence – Ontario. Source: https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open08/MapServer (retrieved 2026-12-15).
 
 ## Crude oil and products pipeline attributes
 
