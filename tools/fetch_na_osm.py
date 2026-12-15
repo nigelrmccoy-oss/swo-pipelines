@@ -29,6 +29,9 @@ NA_TILES = [
     ("15,-110,25,-100", "mexico_east"),
 ]
 
+# Focused Sarnia/Dawn/Chemical Valley bounding box for high-detail extract
+SARNIA_BBOX = "42.2,-83.2,43.0,-81.8"
+
 # Query for natural gas, crude oil, and petroleum products transmission pipelines and midstream infrastructure
 QUERY_TEMPLATE = """
 [out:json][timeout:120];
@@ -62,6 +65,50 @@ QUERY_TEMPLATE = """
   node["man_made"="lng_tank"]({bbox});
   node["pipeline"="valve"]({bbox});
   node["man_made"="refinery"]({bbox});
+  node["industrial"]({bbox});
+  way["industrial"]({bbox});
+  way["landuse"="industrial"]({bbox});
+  way["building"~"industrial|warehouse|factory"]({bbox});
+);
+out body;
+>;
+out skel qt;
+"""
+
+# High-detail Sarnia/Dawn/Chemical Valley query for close-zoom features
+SARNIA_QUERY = """
+[out:json][timeout:120];
+(
+  -- Pipelines and infrastructure
+  way["man_made"="pipeline"]({bbox});
+  node["man_made"="compressor_station"]({bbox});
+  node["man_made"="pumping_station"]({bbox});
+  node["pipeline"="substation"]({bbox});
+  node["man_made"="storage_tank"]({bbox});
+  node["man_made"="gasometer"]({bbox});
+  node["man_made"="processing_plant"]({bbox});
+  node["man_made"="lng_plant"]({bbox});
+  node["man_made"="lng_tank"]({bbox});
+  node["pipeline"="valve"]({bbox});
+  node["man_made"="refinery"]({bbox});
+
+  -- Industrial buildings and landuse
+  way["industrial"]({bbox});
+  way["landuse"="industrial"]({bbox});
+  way["building"~"industrial|warehouse|factory|plant"]({bbox});
+  node["building"~"industrial|warehouse|factory|plant"]({bbox});
+
+  -- Storage tanks and flares
+  way["man_made"="storage_tank"]({bbox});
+  node["man_made"="storage_tank"]({bbox});
+  way["man_made"="flare_stack"]({bbox});
+  node["man_made"="flare_stack"]({bbox});
+
+  -- Process units and infrastructure
+  way["man_made"="processing_plant"]({bbox});
+  node["man_made"="processing_plant"]({bbox});
+  way["man_made"="petrochemical_plant"]({bbox});
+  node["man_made"="petrochemical_plant"]({bbox});
 );
 out body;
 >;
@@ -223,8 +270,153 @@ def fetch_osm_pipelines(refresh=False):
         print(f"Warning: {len(failed_tiles)} tiles failed: {', '.join(failed_tiles)}", file=sys.stderr)
     return output
 
+def fetch_sarnia_hub(refresh=False):
+    """Fetch high-detail Sarnia/Dawn/Chemical Valley OSM data for close-zoom rendering."""
+    output_file = 'data/gis/sarnia_hub_osm.geojson'
+    raw_file = 'data/ref/na_raw/sarnia_hub.geojson'
+
+    # Skip if output exists and not refreshing
+    if not refresh and os.path.exists(output_file):
+        print(f"Skipping Sarnia hub fetch (exists)", file=sys.stderr)
+        return None
+
+    # Create raw directory if needed
+    os.makedirs('data/ref/na_raw', exist_ok=True)
+
+    # Query Overpass for Sarnia hub
+    try:
+        query = SARNIA_QUERY.format(bbox=SARNIA_BBOX)
+        data, endpoint = query_overpass(query)
+        if data is None:
+            print(f"Failed to fetch Sarnia hub data", file=sys.stderr)
+            return None
+
+        features = []
+        for element in data.get('elements', []):
+            if element.get('type') == 'way' and 'geometry' in element:
+                # Convert OSM way to GeoJSON LineString or Polygon
+                coords = [(node['lon'], node['lat']) for node in element['nodes']]
+                if len(coords) >= 2:
+                    geom_type = 'LineString'
+                    if element.get('tags', {}).get('area') == 'yes' or element.get('tags', {}).get('building'):
+                        geom_type = 'Polygon'
+                        if coords[0] != coords[-1]:
+                            coords.append(coords[0])
+
+                    feature = {
+                        "type": "Feature",
+                        "geometry": {
+                            "type": geom_type,
+                            "coordinates": [coords] if geom_type == 'Polygon' else coords
+                        },
+                        "properties": {
+                            "osm_id": element.get('id'),
+                            "osm_type": "way",
+                            "operator": element.get('tags', {}).get('operator'),
+                            "name": element.get('tags', {}).get('name'),
+                            "diameter": element.get('tags', {}).get('diameter'),
+                            "pressure": element.get('tags', {}).get('pressure'),
+                            "start_date": element.get('tags', {}).get('start_date'),
+                            "end_date": element.get('tags', {}).get('end_date'),
+                            "ref": element.get('tags', {}).get('ref'),
+                            "location": element.get('tags', {}).get('location'),
+                            "substance": element.get('tags', {}).get('substance'),
+                            "product": element.get('tags', {}).get('product'),
+                            "usage": element.get('tags', {}).get('usage'),
+                            "capacity": element.get('tags', {}).get('capacity'),
+                            "capacity_bbl": element.get('tags', {}).get('capacity_bbl'),
+                            "capacity_m3": element.get('tags', {}).get('capacity_m3'),
+                            "building": element.get('tags', {}).get('building'),
+                            "industrial": element.get('tags', {}).get('industrial'),
+                            "landuse": element.get('tags', {}).get('landuse'),
+                            "man_made": element.get('tags', {}).get('man_made'),
+                            "height": element.get('tags', {}).get('height'),
+                            "source": "OpenStreetMap",
+                            "license": "© OpenStreetMap contributors (ODbL)",
+                            "hub": "sarnia"
+                        }
+                    }
+                    features.append(feature)
+            elif element.get('type') == 'node':
+                # Convert OSM node to GeoJSON Point
+                feature = {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [element.get('lon'), element.get('lat')]
+                    },
+                    "properties": {
+                        "osm_id": element.get('id'),
+                        "osm_type": "node",
+                        "operator": element.get('tags', {}).get('operator'),
+                        "name": element.get('tags', {}).get('name'),
+                        "start_date": element.get('tags', {}).get('start_date'),
+                        "end_date": element.get('tags', {}).get('end_date'),
+                        "ref": element.get('tags', {}).get('ref'),
+                        "location": element.get('tags', {}).get('location'),
+                        "substance": element.get('tags', {}).get('substance'),
+                        "product": element.get('tags', {}).get('product'),
+                        "man_made": element.get('tags', {}).get('man_made'),
+                        "pipeline": element.get('tags', {}).get('pipeline'),
+                        "capacity": element.get('tags', {}).get('capacity'),
+                        "capacity_bbl": element.get('tags', {}).get('capacity_bbl'),
+                        "capacity_m3": element.get('tags', {}).get('capacity_m3'),
+                        "hp": element.get('tags', {}).get('hp'),
+                        "hp_kW": element.get('tags', {}).get('hp_kW'),
+                        "building": element.get('tags', {}).get('building'),
+                        "industrial": element.get('tags', {}).get('industrial'),
+                        "landuse": element.get('tags', {}).get('landuse'),
+                        "height": element.get('tags', {}).get('height'),
+                        "source": "OpenStreetMap",
+                        "license": "© OpenStreetMap contributors (ODbL)",
+                        "hub": "sarnia"
+                    }
+                }
+                features.append(feature)
+
+        # Save raw data
+        raw_output = {
+            "type": "FeatureCollection",
+            "name": "sarnia_hub",
+            "source_url": endpoint or "unknown",
+            "source": "OpenStreetMap Sarnia/Dawn/Chemical Valley high-detail extract",
+            "license": "© OpenStreetMap contributors (ODbL)",
+            "retrieved": datetime.now().strftime("%Y-%m-%d"),
+            "features": features
+        }
+
+        with open(raw_file, 'w') as f:
+            json.dump(raw_output, f, separators=(',', ':'))
+
+        # Save final output
+        output = {
+            "type": "FeatureCollection",
+            "name": "sarnia_hub_osm",
+            "source_url": "http://127.0.0.1:12346/api/interpreter",
+            "source": "OpenStreetMap Sarnia/Dawn/Chemical Valley high-detail extract",
+            "license": "© OpenStreetMap contributors (ODbL)",
+            "retrieved": datetime.now().strftime("%Y-%m-%d"),
+            "features": features
+        }
+
+        os.makedirs('data/gis', exist_ok=True)
+        with open(output_file, 'w') as f:
+            json.dump(output, f, separators=(',', ':'))
+
+        print(f"Saved {len(features)} Sarnia hub features to {output_file}", file=sys.stderr)
+        return output
+
+    except Exception as e:
+        print(f"Error fetching Sarnia hub: {e}", file=sys.stderr)
+        return None
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Fetch North American OSM pipeline data")
     parser.add_argument("--refresh", action="store_true", help="Refresh existing files")
+    parser.add_argument("--sarnia", action="store_true", help="Fetch Sarnia/Dawn/Chemical Valley hub data")
     args = parser.parse_args()
-    fetch_osm_pipelines(refresh=args.refresh)
+
+    if args.sarnia:
+        fetch_sarnia_hub(refresh=args.refresh)
+    else:
+        fetch_osm_pipelines(refresh=args.refresh)
