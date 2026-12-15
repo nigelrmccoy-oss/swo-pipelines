@@ -55,7 +55,7 @@ async function loadCont(name, cls) {
         id: { kind: 'gis', layer: name, cls: c, props: p, src: d.source_url, lic: d.license, source: String(d.source || '').slice(0, 160) },
         attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(COL[c]).withAlpha(name.startsWith('osm_swo') ? 0.95 : 0.75)) } }));
     }
-    const o = p.operator || p.Operator; if (o) ops.add(o);
+    const o = p.operator || p.props?.operator || p.Operator; if (o) ops.add(o);
   }
   for (const [c, inst] of Object.entries(per)) { const prim = viewer.scene.groundPrimitives.add(new C.GroundPolylinePrimitive({ geometryInstances: inst, appearance: new C.PolylineColorAppearance(), asynchronous: true })); add(c, prim); }
   ops.forEach(o => searchIndex.push({ label: `${o} (operator, ${name})`, type: 'op', op: o }));
