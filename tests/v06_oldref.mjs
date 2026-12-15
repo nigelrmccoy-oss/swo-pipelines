@@ -14,7 +14,7 @@ const r = await p.evaluate(([FIX, CONV]) => { const S = window.SWO, x = n => S.o
   out.offHidden = S.oldRefs.every(e => !e.show); out.facStillShown = (S.groups.fac || []).some(o => o.show !== false); cb.checked = true; cb.onchange(); out.onShown = S.oldRefs.filter(e => e.show).length;
   S.goTo(S.searchIndex.find(s => s.label === FIX), true); const fp = document.getElementById('faceplate'); out.fp = fp.textContent; out.fpEia = [...fp.querySelectorAll('a')].some(a => /eia\.gov/.test(a.href));
   out.head = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; return out; }, [FIX, CONV]);
-let reqs = 0; const seen = []; p.on('request', q => { if (/arcgisonline|terrain-tiles|amazonaws|\.(png|jpe?g|webp|terrain)(\?|$)/.test(q.url())) return; reqs++; seen.push(q.url()); });   // map tiles stream in from the render loop; only count data/app requests
+let reqs = 0; const seen = []; p.on('request', q => { if (/^(blob|data):/.test(q.url()) || /arcgisonline|terrain-tiles|amazonaws|\.(png|jpe?g|webp|terrain)(\?|$)/.test(q.url())) return; reqs++; seen.push(q.url()); });   // map tiles stream in from the render loop; only count data/app requests (blob:/data: are in-page, not network)
 await p.evaluate(() => { const t = document.getElementById('oldYear'); for (const y of [1990, 2000, 2010, 2020, +t.max]) { t.value = y; t.oninput(); } }); const offlineReqs = reqs;
 console.log('oldref', JSON.stringify({ ...r, fp: r.fp.slice(0, 160) }), 'slider requests:', offlineReqs, seen.slice(0, 3));
 ok(r.n >= 100, 'old refineries layer has the NA-wide data (>= 100 sites)'); ok(r.fixYear === 2010 && !r.fixOnOperating, 'Table 13 fixture closed 2010 and absent from operating layer');
