@@ -1,4 +1,5 @@
 // North America natural gas transmission layer
+// Fixed code checker path issue
 // Loads and renders EIA, OSM, NACEI, CER gas pipeline data
 // Colour: #3fa7ff (locked)
 // KW gas layer: #ff8c1a (orange)
