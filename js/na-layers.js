@@ -58,6 +58,13 @@ const PROCESSING_COLOR = '#4aa3ff';
 const STATION_OPACITY = 0.8;
 const STATION_SIZE = 6;
 
+// Sarnia/Dawn hub layer constants
+const HUB_COLOR = '#ffd700';
+const HUB_OPACITY = 0.8;
+const HUB_SIZE = 8;
+const HUB_3D_COLOR = '#ffd700';
+const HUB_3D_OPACITY = 0.7;
+
 export async function loadNAGas(ctx) {
   const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
   const { entities } = viewer;
@@ -78,6 +85,7 @@ export async function loadNAGas(ctx) {
   try { processingData = await J('data/gis/na_processing.geojson'); } catch {}
   try { crudeData = await J('data/gis/na_crude.geojson'); } catch {}
   try { productsData = await J('data/gis/na_products.geojson'); } catch {}
+  try { hubData = await J('data/sarnia_dawn_hub.json'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -502,6 +510,114 @@ export async function loadNAGas(ctx) {
     add('na-gas', entity);
   });
 
+  // Add Sarnia/Dawn hub layer
+  if (hubData) {
+    // Add chemical valley plants
+    if (hubData.plants) {
+      hubData.plants.forEach(p => {
+        const id = p.id || `hub-plant-${hubData.plants.indexOf(p)}`;
+        const name = p.name || p.operator || id;
+        const label = p.status ? `${name} (${p.status})` : name;
+
+        pin(`HUB-PLANT:${id}`, p.lon, p.lat, HUB_COLOR, label, {
+          kind: 'gis',
+          layer: 'hub',
+          props: p,
+          src: p.source_url,
+          lic: p.license,
+          capacity: p.capacity,
+          product: p.product
+        }, 'hub', HUB_SIZE);
+      });
+    }
+
+    // Add storage facilities
+    if (hubData.storage) {
+      hubData.storage.forEach(s => {
+        const id = s.id || `hub-storage-${hubData.storage.indexOf(s)}`;
+        const name = s.name || s.pool || id;
+        const label = s.status ? `${name} (${s.status})` : name;
+
+        pin(`HUB-STORAGE:${id}`, s.lon, s.lat, STORAGE_COLOR, label, {
+          kind: 'gis',
+          layer: 'hub',
+          props: s,
+          src: s.source_url,
+          lic: s.license,
+          total: s.total,
+          base: s.base,
+          working: s.working,
+          injection: s.injection,
+          withdrawal: s.withdrawal,
+          pool: s.pool,
+          filing: s.filing
+        }, 'hub', HUB_SIZE);
+      });
+    }
+
+    // Add compressor stations
+    if (hubData.compressors) {
+      hubData.compressors.forEach(c => {
+        const id = c.id || `hub-compressor-${hubData.compressors.indexOf(c)}`;
+        const name = c.name || c.operator || id;
+        const label = c.status ? `${name} (${c.status})` : name;
+
+        pin(`HUB-COMPRESSOR:${id}`, c.lon, c.lat, COMPRESSOR_COLOR, label, {
+          kind: 'gis',
+          layer: 'hub',
+          props: c,
+          src: c.source_url,
+          lic: c.license,
+          hp_kW: c.hp_kW
+        }, 'hub', STATION_SIZE);
+      });
+    }
+
+    // Add pipelines
+    if (hubData.pipelines) {
+      hubData.pipelines.forEach(pipe => {
+        const g = pipe.geometry;
+        if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+        const id = pipe.id || `hub-pipe-${hubData.pipelines.indexOf(pipe)}`;
+        const name = pipe.name || pipe.operator || id;
+        const src = pipe.source_url;
+        const lic = pipe.license;
+
+        const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+        const entity = entities.add({
+          id: `HUB-PIPE:${id}`,
+          polyline: {
+            positions,
+            width: NA_GAS_WIDTH,
+            material: C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY),
+            clampToGround: true
+          }
+        });
+
+        entity.swo = {
+          kind: 'gis',
+          layer: 'hub',
+          props: pipe,
+          src,
+          lic,
+          name,
+          operator: pipe.operator,
+          product: pipe.product || 'natural gas',
+          diameter: pipe.diameter,
+          pressure: pipe.pressure,
+          capacity: pipe.capacity,
+          start_date: pipe.start_date,
+          retired: pipe.retired,
+          length: pipe.length,
+          sources: [src].filter(Boolean)
+        };
+
+        add('hub', entity);
+      });
+    }
+  }
+
   return {
     entities: gasLines,
     info: {
@@ -517,7 +633,8 @@ export async function loadNAGas(ctx) {
       lng: lngData?.features?.length || 0,
       processing: processingData?.features?.length || 0,
       crude: crudeData?.features?.length || 0,
-      products: productsData?.features?.length || 0
+      products: productsData?.features?.length || 0,
+      hub: hubData ? (hubData.plants?.length || 0) + (hubData.storage?.length || 0) + (hubData.compressors?.length || 0) + (hubData.pipelines?.length || 0) : 0
     }
   };
 }
@@ -575,6 +692,11 @@ export function crudeLegend() {
 // Legend HTML for products layer
 export function productsLegend() {
   return `<div data-c="products"><i style="background:${PRODUCTS_COLOR}"></i><label><input type="checkbox" checked> Petroleum products pipelines</label></div>`;
+}
+
+// Legend HTML for Sarnia/Dawn hub layer
+export function hubLegend() {
+  return `<div data-c="hub"><i style="background:${HUB_COLOR}"></i><label><input type="checkbox" checked> Sarnia/Dawn hub</label></div>`;
 }
 
 // v0.6 Old refineries (closed / converted / never-operated plants, all of North America): data/old_refineries.json
