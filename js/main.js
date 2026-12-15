@@ -120,6 +120,13 @@ const lift = c => { const g = C.Cartographic.fromCartesian(c); return C.Cartesia
 
 D.stations.forEach((s, i) => pin('S:' + i, s.lon, s.lat, ST_COL[s.type], `${s.name}`, { kind: 'station', x: s }, 'stations', 10));
 D.facilities.forEach(f => pin('F:' + f.id, f.lon + ({ imperial: 0.012, chemvalley: 0.02 }[f.id] || 0), f.lat + ({ imperial: -0.01, chemvalley: 0.012 }[f.id] || 0), FAC_COL[f.kind], (f.kind === 'refinery_decom' ? '⊘ ' : '') + f.name, { kind: 'fac', x: f }, FAC_GRP[f.kind] || 'fac', f.kind === 'terminal' ? 9 : 13, f.kind === 'refinery_decom' ? '#ff3b3b' : '#000'));
+// ---------- v0.6 Old refineries layer: the sourced decommissioned / converted plants (group 'decom'); years come only from their sourced years/status text ----------
+function oldYears(f) { const m = String(f.status?.value ?? '').match(/(?:clos|ceas|shut)\w*\D{0,30}?(\d{4})(?:\s*(?:\([^)]*\))?\s*(?:or|\/)\s*(\d{4}))?/i), y0 = String(f.years?.value ?? '').match(/^(\d{4})\s*-/); return { from: y0 ? +y0[1] : null, to0: m ? +m[1] : null, to: m ? +(m[2] || m[1]) : null }; }
+const OLD = (groups.decom || []).map(e => (e.oldYears = oldYears(e.swo.x), e));
+const OLD_MAX = 2026, OLD_MIN = Math.min(1990, ...OLD.flatMap(e => [e.oldYears.from, e.oldYears.to0].filter(Boolean)));
+let oldYear = null; // null = all years; a year = only plants whose sourced dates say they were still refining then
+const oldAt = e => oldYear == null || (e.oldYears?.to != null && e.oldYears.to >= oldYear && (e.oldYears.from == null || e.oldYears.from <= oldYear));
+function setOldYear(y) { oldYear = y == null || y > OLD_MAX ? null : +y; const o = document.getElementById('oldYearOut'); if (o) o.textContent = oldYear == null ? 'all years' : String(oldYear); apply(); return OLD.filter(e => e.show).map(e => e.swo.x.name); }
 D.crossings.forEach((c, i) => pin('X:' + i, c.lon, c.lat, '#00e5ff', `⨯ ${c.name}`, { kind: 'crossing', x: c }, 'crossings', 9));
 V04 = createV04({ C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex });
 await V04.loadTerminals();
@@ -167,6 +174,11 @@ function open(p) {
     rows = keys.map(k => `<tr><td>${k.replace('_', ' ')}</td><td>${val(x[k] ?? (k === 'diameter' ? x.diameter_in : undefined))}</td></tr>`).join('') + (x.incidents || []).map(i => `<tr><td>incident</td><td>${val(i)}</td></tr>`).join('');
     if (p.kind === 'station' || p.kind === 'crossing') rows = Object.entries(x).filter(([k]) => !['sources', 'name'].includes(k)).map(([k, v]) => `<tr><td>${k}</td><td>${v ?? '<span class=unk>unknown</span>'}</td></tr>`).join('') + `<tr><td>sources</td><td>${srcLinks(x.sources)}</td></tr>`;
     if (x.route_accuracy) { const a = x.route_accuracy; rows += `<tr><td>route accuracy</td><td><b class="${/approx|unknown|not drawn|partial/.test(a.level) ? 'sch' : ''}">${esc(a.level)}</b>${a.matched_share != null ? ` · ${Math.round(a.matched_share * 100)}% of the route length follows a source dataset${a.straight_runs_over_25km_km ? ' (that source line is itself schematic: see the straight-run note)' : ''}` : ''}${a.drawn_km != null && !x.connector ? `<br>drawn ${a.drawn_km} km${a.stated_km ? ` vs ${a.stated_km} km stated` : ''} · longest straight run ${a.longest_straight_km} km${a.straight_runs_over_25km_km ? ` · ${a.straight_runs_over_25km_km} km in straight runs > 25 km (dashed)` : ''}` : ''}${(a.issues || []).map(t => `<br><span class="sch">⚠ ${esc(t)}</span>`).join('')}<br><small>${esc(a.note)}${a.datasets ? '<br>datasets: ' + a.datasets.join(', ') : ''}</small><br>${srcLinks(a.sources)}</td></tr>`; }
+    if (p.kind === 'fac' && x.kind === 'refinery_decom') {
+      const y = oldYears(x);
+      if (x.current_use == null || x.current_use.value === 'unknown') rows = rows.replace(/(<tr><td>current use<\/td><td>)[\s\S]*?(<\/td><\/tr>)/, `$1<span class="unk">unknown — no public use found</span> (research as of ${esc(D.generated)})${x.current_use?.sources?.length ? '<br>' + srcLinks(x.current_use.sources) : ''}$2`);
+      rows += `<tr><td>closure year</td><td>${y.to0 == null ? '<span class="unk">unknown</span>' : y.to !== y.to0 ? `${y.to0}–${y.to} (sources differ)` : y.to0} <small>(from the sourced status)</small></td></tr><tr><td>layer</td><td>Old refineries${/terminal|renewable|convert/i.test(x.current_use?.value || '') ? ' · converted / re-used site' : ''}</td></tr>`;
+    }
     if (p.kind === 'fac') rows += `<tr><td>position</td><td class="${/approx/.test(x.pos_source) ? 'sch' : ''}">${String(x.pos_source).replace(/(https?:\/\/\S+)/, '<a href="$1" target="_blank">$1</a>')} (${x.lat.toFixed(4)}, ${x.lon.toFixed(4)})</td></tr>`;
     else if (x.waypoints?.length && !x.geometry) rows += `<tr><td>waypoints</td><td class="sch">approximate place coords:<br>${x.waypoints.map(w => `${w[2]} ${w[0]}, ${w[1]}`).join('<br>')}</td></tr>`;
     if (x.flow_note) rows += `<tr><td>flow</td><td>${x.flow_note}</td></tr>`;
@@ -190,7 +202,7 @@ handler.setInputAction(m => { const p = payloadOf(viewer.scene.pick(m.endPositio
 function goTo(h, noFly) { if (!h) return; if (h.type === 'op') return openOp(h); if (!noFly) { hs.view = null; if (h.rect && (h.p || h.x?.geometry)) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); else if (h.e && h.e.position) viewer.flyTo(h.e, { duration: 2, offset: new C.HeadingPitchRange(0, -0.75, 9000) }); else if (h.rect) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); } open(h.p || h.e.swo); }
 const show = {}; document.querySelectorAll('#filters button').forEach(b => { show[b.dataset.c] = b.classList.contains('on'); b.onclick = () => { show[b.dataset.c] = !show[b.dataset.c]; b.classList.toggle('on'); apply(); }; });
 function setFilter(c, on) { show[c] = on; document.querySelectorAll(`#filters button[data-c="${c}"]`).forEach(b => b.classList.toggle('on', on)); apply(); }
-function apply() { V04 && V04.sync(show); for (const [g, arr] of Object.entries(groups)) for (const o of arr) o.show = show[g] !== false; for (const f of flows) { const vis = show[f.ln.commodity] !== false; f.dots.forEach(d => d.p.show = vis && !f.stopped); } }
+function apply() { V04 && V04.sync(show); for (const [g, arr] of Object.entries(groups)) for (const o of arr) o.show = show[g] !== false && (g !== 'decom' || oldAt(o)); document.querySelectorAll('#mapLegend div[data-c="old-refineries"] input').forEach(i => i.checked = show.decom !== false); for (const f of flows) { const vis = show[f.ln.commodity] !== false; f.dots.forEach(d => d.p.show = vis && !f.stopped); } }
 let speed = 1; document.querySelectorAll('#speed button').forEach(b => b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => b.dataset.fly === 'home' ? (fly('home'), homePanel()) : fly(b.dataset.fly));
 let l5off = false; document.getElementById('l5off').onchange = e => { l5off = e.target.checked; hs.l5off = l5off; writeHash(); kpis(); };
@@ -221,13 +233,14 @@ const lg = document.getElementById('mapLegend'); let legendCollapsed = innerWidt
 function legend() {
   lg.innerHTML = '<button id="lgToggle" title="Collapse/expand legend">Legend ▾</button><div id="lgBody"><b>Product (lines)</b>' + Object.entries(COL).map(([k, c]) => `<div><i style="background:${c}"></i>${k}</div>`).join('') +
     '<b>Researched lines (click)</b>' + D.lines.map(l => `<div data-s="${esc(l.name)}"><i ${/approx|unknown/.test(l.route_accuracy?.level || '') ? 'class="dash" ' : ''}style="${/approx|unknown/.test(l.route_accuracy?.level || '') ? 'color' : 'background'}:${l.kind === 'project' ? '#fff' : COL[l.commodity]}"></i>${esc(l.name)}${l.replaced ? ' (replaced)' : ''}</div>`).join('') +
-    `<b>Points</b><div><i style="background:#ff8c1a"></i>pump</div><div><i style="background:#3fa7ff"></i>compressor / interconnect</div><div><i style="background:#bbb"></i>meter / unclassified pipeline facility (OSM)</div><div><i style="background:#ffd700"></i>refinery (active)</div><div><i style="background:#6e6e6e;outline:2px solid #ff3b3b"></i>⊘ decommissioned refinery</div><div><i style="background:#ffa94d"></i>fuel terminal / depot (OSM)</div><div><i style="background:#c9a0ff"></i>storage</div><div><i style="background:#00e5ff"></i>river/strait crossing (NACEI)</div>${H ? '<div><i style="background:#fff"></i>My home</div>' : ''}` +
+    `<b>Points</b><div><i style="background:#ff8c1a"></i>pump</div><div><i style="background:#3fa7ff"></i>compressor / interconnect</div><div><i style="background:#bbb"></i>meter / unclassified pipeline facility (OSM)</div><div><i style="background:#ffd700"></i>refinery (active)</div><div data-c="old-refineries"><i style="background:#6e6e6e;outline:2px solid #ff3b3b"></i><label><input type="checkbox"${show.decom !== false ? ' checked' : ''}> ⊘ Old refineries (closed / converted)</label></div><div><i style="background:#ffa94d"></i>fuel terminal / depot (OSM)</div><div><i style="background:#c9a0ff"></i>storage</div><div><i style="background:#00e5ff"></i>river/strait crossing (NACEI)</div>${H ? '<div><i style="background:#fff"></i>My home</div>' : ''}` +
     `<b>Line styles</b><div><i class="dash"></i>dashed = approximate route, endpoints only (route unknown), or a straight run &gt; 25 km in the source data (schematic)</div><div><i style="background:#888;opacity:.45"></i>faded thin = replaced line (Line 6B)</div><div>flow dots only on lines with sourced geometry; never on approximate/unknown routes</div>` +
     V04.legend() + `<b>Datasets</b>${datasets.map(d => `<div>${esc(d.name)}: ${d.n.toLocaleString()} <a href="${safeUrl(d.src)}" target="_blank" rel="noopener">src</a></div>`).join('')}<small style="color:#8696a6">${V04.info.terminals} large terminals · ${V04.info.wells ? V04.info.wells.toLocaleString() + ' wells · ' : ''}${D.lines.length} researched lines · ${D.stations.length} stations · ${D.facilities.length} facilities · ${D.crossings.length} crossings · ${D.sources.length} research sources</small></div>`;
   const body = lg.querySelector('#lgBody'), tg = lg.querySelector('#lgToggle'); if (legendCollapsed) body.style.display = 'none';
   tg.onclick = () => { legendCollapsed = !legendCollapsed; body.style.display = legendCollapsed ? 'none' : ''; tg.textContent = legendCollapsed ? 'Legend ▸' : 'Legend ▾'; };
   lg.querySelectorAll('div[data-wt] input').forEach(c => c.onchange = () => V04.setClass('t', +c.closest('div').dataset.wt, c.checked));
   lg.querySelectorAll('div[data-ws] input').forEach(c => c.onchange = () => V04.setClass('s', +c.closest('div').dataset.ws, c.checked));
+  lg.querySelectorAll('div[data-c="old-refineries"] input').forEach(c => c.onchange = () => setFilter('decom', c.checked));
   lg.querySelectorAll('div[data-s]').forEach(d => d.onclick = () => goTo(searchIndex.find(s => s.label === d.dataset.s)));
 }
 legend(); fillSearch();
@@ -340,7 +353,10 @@ if (optBtn && options) {
   });
 }
 
-window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, mapcache, version: '0.4.0' };
+// v0.6 timeline slider (#oldYear in index.html): right end = all years, any other stop = plants still refining that year
+const tl = document.getElementById('oldYear');
+if (tl) { tl.min = OLD_MIN; tl.max = OLD_MAX + 1; tl.value = OLD_MAX + 1; tl.oninput = () => setOldYear(+tl.value); setOldYear(null); }
+window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, mapcache, oldRefs: OLD, setOldYear, version: '0.4.0' };
 function layout() { const h = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; document.querySelector('main').style.top = h + 'px'; fp.style.top = document.getElementById('homePanel').style.top = (h + 8) + 'px'; }
 window.addEventListener('resize', layout); layout(); new ResizeObserver(layout).observe(document.getElementById('kpis'));
 
