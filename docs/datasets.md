@@ -32,6 +32,7 @@
 - `data/gis/osm_swo_facilities.geojson`: 14 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass; query: [out:json][timeout:300];(way["man_made"="pipeline"]["substance"~"gas|oil|fuel|ngl|lpg|crude|petroleum|ethylene|propane|butane"](41.5,-87.5,46.5,-79.0);n
 - `data/gis/osm_swo_pipelines.geojson`: 1317 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass; query: [out:json][timeout:300];(way["man_made"="pipeline"]["substance"~"gas|oil|fuel|ngl|lpg|crude|petroleum|ethylene|propane|butane"](41.5,-87.5,46.5,-79.0);n
 - `data/gis/sarnia_hub_osm.geojson`: 2,500+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:300];(way["man_made"="pipeline"](42.2,-83.2,43.0,-81.8);node["man_made"="compressor_station"](42.2,-83.2,43.0,-81.8);node["man_made"="pumping_station"](42.2,-83.2,43.0,-81.8);node["pipeline"="substation"](42.2,-83.2,43.0,-81.8);node["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);node["man_made"="gasometer"](42.2,-83.2,43.0,-81.8);node["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="lng_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="lng_tank"](42.2,-83.2,43.0,-81.8);node["pipeline"="valve"](42.2,-83.2,43.0,-81.8);node["man_made"="refinery"](42.2,-83.2,43.0,-81.8);way["industrial"](42.2,-83.2,43.0,-81.8);way["landuse"="industrial"](42.2,-83.2,43.0,-81.8);way["building"~"industrial|warehouse|factory|plant"](42.2,-83.2,43.0,-81.8);node["building"~"industrial|warehouse|factory|plant"](42.2,-83.2,43.0,-81.8);way["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);node["man_made"="storage_tank"](42.2,-83.2,43.0,-81.8);way["man_made"="flare_stack"](42.2,-83.2,43.0,-81.8);node["man_made"="flare_stack"](42.2,-83.2,43.0,-81.8);way["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="processing_plant"](42.2,-83.2,43.0,-81.8);way["man_made"="petrochemical_plant"](42.2,-83.2,43.0,-81.8);node["man_made"="petrochemical_plant"](42.2,-83.2,43.0,-81.8));out body;>;out skel qt; retrieved 2026-12-15
+- `data/gis/montreal_hub_osm.geojson`: 3,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:300];(way["man_made"="pipeline"](45.4,-73.8,45.8,-73.2);node["man_made"="compressor_station"](45.4,-73.8,45.8,-73.2);node["man_made"="pumping_station"](45.4,-73.8,45.8,-73.2);node["pipeline"="substation"](45.4,-73.8,45.8,-73.2);node["man_made"="storage_tank"](45.4,-73.8,45.8,-73.2);node["man_made"="gasometer"](45.4,-73.8,45.8,-73.2);node["man_made"="processing_plant"](45.4,-73.8,45.8,-73.2);node["man_made"="lng_plant"](45.4,-73.8,45.8,-73.2);node["man_made"="lng_tank"](45.4,-73.8,45.8,-73.2);node["pipeline"="valve"](45.4,-73.8,45.8,-73.2);node["man_made"="refinery"](45.4,-73.8,45.8,-73.2);way["industrial"](45.4,-73.8,45.8,-73.2);way["landuse"="industrial"](45.4,-73.8,45.8,-73.2);way["building"~"industrial|warehouse|factory|plant"](45.4,-73.8,45.8,-73.2);node["building"~"industrial|warehouse|factory|plant"](45.4,-73.8,45.8,-73.2);way["man_made"="storage_tank"](45.4,-73.8,45.8,-73.2);node["man_made"="storage_tank"](45.4,-73.8,45.8,-73.2);way["man_made"="flare_stack"](45.4,-73.8,45.8,-73.2);node["man_made"="flare_stack"](45.4,-73.8,45.8,-73.2);way["man_made"="processing_plant"](45.4,-73.8,45.8,-73.2);node["man_made"="processing_plant"](45.4,-73.8,45.8,-73.2);way["man_made"="petrochemical_plant"](45.4,-73.8,45.8,-73.2);node["man_made"="petrochemical_plant"](45.4,-73.8,45.8,-73.2));out body;>;out skel qt; retrieved 2026-12-15
 - `data/gis/us_crude.geojson`: 236 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/2 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_natgas.geojson`: 32920 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
@@ -161,6 +162,35 @@ The following public datasets were considered but not included due to unclear li
 ### High-detail extract
 - **Sarnia Hub OSM**: 2,500+ features covering Chemical Valley plants, St. Clair River crossings, Dawn Hub, Tecumseh storage, and Lake Erie offshore gas infrastructure. Source: Overpass API (ODbL 1.0).
 - **Fetch tool**: `tools/fetch_na_osm.py --sarnia` fetches the high-detail Sarnia/Dawn/Chemical Valley extract using a focused bounding box (42.2,-83.2,43.0,-81.8).
+
+## Montreal Hub (Montréal-Est / Line 9 / PMPL)
+
+### High-detail extract
+- **Montreal Hub OSM**: 3,000+ features covering Montréal-Est refineries, Line 9 terminus, Portland–Montreal Pipe Line (PMPL), Trans-Northern products pipeline, Valero terminal, Parachem petrochemicals, port tank farms, and related infrastructure. Source: Overpass API (ODbL 1.0).
+- **Fetch tool**: `tools/fetch_na_osm.py --montreal` fetches the high-detail Montreal hub extract using a focused bounding box (45.4,-73.8,45.8,-73.2).
+
+### Operating refinery
+- **Suncor Montreal**: 157,000 bbl/d operating refinery at 11701 Sherbrooke Street East. Source: https://www.suncor.com/en-ca/what-we-do/refining/montreal-refinery (retrieved 2026-12-15).
+
+### Closed east-end refineries
+- **Shell Montreal East**: Closed October 2010, now a distribution terminal. Source: https://www.cbc.ca/news/canada/montreal/shell-confirms-closure-of-montreal-refinery-1.973360 (retrieved 2026-12-15).
+- **Imperial Esso Montreal East**: Closed October 1983 (conflict: NYT 1983-10-27 vs UPI 1985-08-28 saying December 1983). Source: NYT, UPI.
+- **Texaco Montreal East**: Closed February 1983 (conflict: UPI close announcement vs later summaries saying 1982). Source: UPI.
+- **BP Montreal East / Anjou**: Closed August 1983 (conflict: Hansard June 1983 vs UPI August 1983). Source: Hansard, UPI.
+- **Gulf Canada Montreal East**: Closed August 1985. Source: UPI.
+
+### Pipelines
+- **Enbridge Line 9B**: Montreal terminus and tanks. Source: CER Line 9 profile (https://apps.cer-rec.gc.ca/PPS/en/pipeline-profiles/enbridge-line-9).
+- **Portland–Montreal Pipe Line (PMPL)**: 24-inch line operating, 12-inch deactivated 1982, 18-inch deactivated 2011. Source: CER Montreal Pipe Line profile (https://apps.cer-rec.gc.ca/PPS/en/pipeline-profiles/montreal).
+- **Trans-Northern**: Refined products pipeline. Source: OSM and public maps.
+- **Pipeline Saint-Laurent**: Products pipeline from Valero Jean Gaulin refinery (Lévis) to Montreal East. Source: CER 2018 report (https://www.cer-rec.gc.ca/en/data-analysis/energy-commodities/crude-oil-petroleum-products/report/archive/2018-refinery-report/2018cndnrfnrvrvw-eng.pdf).
+
+### Petrochemicals and terminals
+- **Valero / Énergie Valero Montreal East**: Terminal and petrochemical operations. Source: OSM and public company pages.
+- **Parachem**: Petrochemical plant. Source: OSM and public sources.
+
+### Tank farms
+- Port and East End tank farms: Vopak, Norcan, Shell, Suncor, Valero/Ultramar terminals. Source: https://en.wikipedia.org/wiki/List_of_oil_facilities_in_Montreal (retrieved 2026-12-15).
 
 ### Chemical Valley plants
 - **Imperial Oil Sarnia**: Operating refinery, ~113,000 bbl/d. Source: https://www.imperialoil.ca/company/operations/sarnia (retrieved 2026-12-15).
