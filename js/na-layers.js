@@ -70,7 +70,7 @@ export async function loadNAGas(ctx) {
   const { entities } = viewer;
 
   // Load datasets - prefer snapped versions when available
-  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData;
+  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData, compressorData, pumpData, storageData, lngData, processingData, crudeData, productsData, hubData;
   try { eiaData = await J('data/gis/snapped/us_natgas.geojson'); } catch { try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {} }
   try { osmData = await J('data/gis/snapped/na_osm_gas.geojson'); } catch { try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {} }
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
