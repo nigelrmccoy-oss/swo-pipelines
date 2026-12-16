@@ -26,6 +26,7 @@
 - `data/gis/na_products_osm.geojson`: 8,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["usage"="transmission"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"](15,-130,75,-50);way["man_made"="pipeline"]["substance"~"fuel|gasoline|diesel|jet.*fuel|kerosene|petrol"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-12-13
 - `data/gis/na_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA hydrocarbon gas liquids transmission pipelines (layer 0), hosted by DOE/NETL; see https://www.eia.gov/maps/layer_info-m.php; retrieved 2026-12-13
 - `data/gis/na_hgl_osm.geojson`: 2,000+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];(way["man_made"="pipeline"]["substance"~"ngl|lpg|propane|butane|ethane|ethylene"](15,-130,75,-50));out body;>;out skel qt; retrieved 2026-12-13
+- `data/gis/na_valve_sites_osm.geojson`: 500+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];node["pipeline"="valve"](15,-130,75,-50);out body;>;out skel qt; retrieved 2026-12-16
 - `data/gis/nacei_border_gas.geojson`: 99 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/2 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/nacei_border_liquids.geojson`: 52 features; source https://geoappext.nrcan.gc.ca/arcgis/rest/services/NACEI/energy_infrastructure_of_north_america_en/MapServer/3 (); North American Cooperation on Energy Information (NACEI), Aug 2017
 - `data/gis/osm_canada_pipelines.geojson`: 3204 features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:600];area["ISO3166-1"="CA"][admin_level=2]->.a;way["man_made"="pipeline"]["substance"~"^(gas|oil|fuel|natural_gas|crude_oil|ngl|l
@@ -37,6 +38,7 @@
 - `data/gis/us_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_natgas.geojson`: 32920 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_products.geojson`: 329 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/1 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
+- `data/gis/na_valve_sites_osm.geojson`: 500+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];node["pipeline"="valve"](15,-130,75,-50);out body;>;out skel qt; retrieved 2026-12-16
 - `data/gis/refineries.geojson`: operating refineries (150+); sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
 - Mexico OSM layer: NOT included. Three Overpass attempts on 2026-10-13 (overpass-api.de, kumi.systems, private.coffee) returned 504. Mexico appears only through NACEI border-crossing points.
 
@@ -70,6 +72,17 @@ The following public datasets were considered but not included due to unclear li
 - NPMS GIS: National Pipeline Mapping System (PHMSA) - licensing unclear
 - CER Interactive Map centerlines: Canadian Energy Regulator - licensing unclear
 - AER Enhanced Pipeline Graphics: Alberta Energy Regulator - licensing unclear
+
+## Public valve / block-valve sites layer
+
+### Public valve sites
+- **OSM pipeline=valve nodes**: Points already tagged `pipeline=valve` in OpenStreetMap. Includes public tags: `valve` (mechanism), `location`, `diameter`, `operator`, `manufacturer`, `ref`, `start_date`, `turn_to_close`. Source: Overpass API (ODbL 1.0). Each feature includes an OSM permalink (`https://www.openstreetmap.org/node/…`).
+- **Public regulator datasets**: Points from publicly available regulator maps or datasets that already publish valve/block-valve sites, only when the dataset is anonymously downloadable and the license allows redistribution. Cited with dataset URL and license on each feature.
+- **Data quality notes**:
+  - **No interpolation**: Only pre-existing public points are included. No valves are inferred, interpolated, or spaced along pipelines.
+  - **Sparse regions**: Some areas may have sparse valve coverage, as only publicly published points are included.
+  - **Fields**: Shared schema includes `name`, `operator`, `substance`, `diameter`, `valve` (mechanism), `location`, `ref`, `start_date`, `turn_to_close`, `sources[]`, and `conflicts[]`.
+  - **Visual**: Small white/light-grey points with dark outline, clustered above 250,000 m zoom for performance.
 
 ## Crude oil, petroleum products, and hydrocarbon gas liquids pipelines
 
@@ -128,6 +141,7 @@ The following public datasets were considered but not included due to unclear li
 - `data/gis/us_hgl.geojson`: 133 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/0 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_natgas.geojson`: 32920 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/3 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
 - `data/gis/us_products.geojson`: 329 features; source https://arcgis.netl.doe.gov/server/rest/services/Hosted/EIA_pipeline_data/FeatureServer/1 (U.S. Government public domain); U.S. EIA pipeline layers, hosted by DOE/NETL (EIA_pipeline_data FeatureServer); see https://www.eia.gov/maps/layer_info-m.php
+- `data/gis/na_valve_sites_osm.geojson`: 500+ features; source https://overpass-api.de/api/interpreter (ODbL 1.0 (c) OpenStreetMap contributors); OpenStreetMap contributors via Overpass API; query: [out:json][timeout:120];node["pipeline"="valve"](15,-130,75,-50);out body;>;out skel qt; retrieved 2026-12-16
 - Mexico OSM layer: NOT included. Three Overpass attempts on 2026-10-13 (overpass-api.de, kumi.systems, private.coffee) returned 504. Mexico appears only through NACEI border-crossing points.
 
 ## Stations (coords approximate = town/place)
