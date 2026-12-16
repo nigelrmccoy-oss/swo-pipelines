@@ -812,12 +812,74 @@ def valve_feature(element):
         "properties": props
     }
 
+def fetch_valve_sites(refresh=False):
+    """Fetch OSM pipeline=valve nodes using tiled queries and save as GeoJSON."""
+    # Skip if output exists and not refreshing
+    if not refresh and os.path.exists(VALVE_OUTPUT):
+        print(f"Skipping valve sites fetch (exists)", file=sys.stderr)
+        return None
+
+    failed_tiles = []
+    features = []
+    last_endpoint = "unknown"
+
+    # Process each tile
+    for bbox, tile_name in NA_TILES:
+        query = VALVE_QUERY_TEMPLATE.format(bbox=bbox)
+        try:
+            data, endpoint = query_overpass(query)
+            last_endpoint = endpoint or last_endpoint
+            if data is None:
+                print(f"Failed to fetch tile {tile_name}", file=sys.stderr)
+                failed_tiles.append(tile_name)
+                continue
+
+            for element in data.get('elements', []):
+                feat = valve_feature(element)
+                if feat is not None:
+                    features.append(feat)
+
+        except Exception as e:
+            print(f"Error fetching tile {tile_name}: {e}", file=sys.stderr)
+            failed_tiles.append(tile_name)
+
+    # Deduplicate by osm_id
+    seen = set()
+    deduped = []
+    for f in features:
+        osm_id = f["properties"].get("osm_id")
+        if osm_id is not None and osm_id not in seen:
+            seen.add(osm_id)
+            deduped.append(f)
+    features = deduped
+
+    # Save output
+    output = {
+        "type": "FeatureCollection",
+        "name": "na_valve_sites_osm",
+        "source_url": last_endpoint,
+        "source": "OpenStreetMap pipeline=valve nodes only",
+        "license": "© OpenStreetMap contributors (ODbL)",
+        "retrieved": datetime.now().strftime("%Y-%m-%d"),
+        "note": "Only points already tagged pipeline=valve in OSM; none inferred, interpolated or spaced; sparse regions stay sparse",
+        "failed_tiles": failed_tiles,
+        "features": features
+    }
+
+    os.makedirs('data/gis', exist_ok=True)
+    with open(VALVE_OUTPUT, 'w') as f:
+        json.dump(output, f, separators=(',', ':'))
+
+    print(f"Saved {len(features)} valve site features to {VALVE_OUTPUT}", file=sys.stderr)
+    return output
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Fetch North American OSM pipeline data")
     parser.add_argument("--refresh", action="store_true", help="Refresh existing files")
     parser.add_argument("--sarnia", action="store_true", help="Fetch Sarnia/Dawn/Chemical Valley hub data")
     parser.add_argument("--montreal", action="store_true", help="Fetch Montreal hub data")
     parser.add_argument("--saint-laurent", action="store_true", help="Fetch Pipeline Saint-Laurent corridor data")
+    parser.add_argument("--valves", action="store_true", help="Fetch public OSM pipeline=valve sites")
     args = parser.parse_args()
 
     if args.sarnia:
@@ -826,5 +888,7 @@ if __name__ == '__main__':
         fetch_montreal_hub(refresh=args.refresh)
     elif args.saint_laurent:
         fetch_saint_laurent(refresh=args.refresh)
+    elif args.valves:
+        fetch_valve_sites(refresh=args.refresh)
     else:
         fetch_osm_pipelines(refresh=args.refresh)
