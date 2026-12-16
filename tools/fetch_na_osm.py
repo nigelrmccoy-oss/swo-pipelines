@@ -776,6 +776,42 @@ def fetch_saint_laurent(refresh=False):
         print(f"Error fetching Saint-Laurent corridor: {e}", file=sys.stderr)
         return None
 
+VALVE_OUTPUT = 'data/gis/na_valve_sites_osm.geojson'
+VALVE_TAGS = ('valve', 'location', 'diameter', 'operator', 'manufacturer', 'ref', 'start_date', 'turn_to_close', 'name', 'substance')
+
+VALVE_QUERY_TEMPLATE = """
+[out:json][timeout:120];
+node["pipeline"="valve"]({bbox});
+out body;
+"""
+
+def valve_feature(element):
+    """Return a GeoJSON Feature for a pipeline=valve node, or None if not a valve."""
+    if element.get('type') != 'node':
+        return None
+    tags = element.get('tags') or {}
+    if tags.get('pipeline') != 'valve':
+        return None
+    lon = element.get('lon')
+    lat = element.get('lat')
+    if lon is None or lat is None:
+        return None
+
+    props = {tag: tags.get(tag) for tag in VALVE_TAGS}
+    props.update({
+        'osm_id': element.get('id'),
+        'osm_type': 'node',
+        'url': 'https://www.openstreetmap.org/node/' + str(element.get('id')),
+        'source': 'OpenStreetMap',
+        'license': '© OpenStreetMap contributors (ODbL)'
+    })
+
+    return {
+        "type": "Feature",
+        "geometry": {"type": "Point", "coordinates": [lon, lat]},
+        "properties": props
+    }
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Fetch North American OSM pipeline data")
     parser.add_argument("--refresh", action="store_true", help="Refresh existing files")
