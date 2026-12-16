@@ -65,6 +65,13 @@ const HUB_SIZE = 8;
 const HUB_3D_COLOR = '#ffd700';
 const HUB_3D_OPACITY = 0.7;
 
+// Montreal hub layer constants
+const MTL_HUB_COLOR = '#ffd700';
+const MTL_HUB_OPACITY = 0.8;
+const MTL_HUB_SIZE = 8;
+const MTL_HUB_3D_COLOR = '#ffd700';
+const MTL_HUB_3D_OPACITY = 0.7;
+
 export async function loadNAGas(ctx) {
   const { C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex } = ctx;
   const { entities } = viewer;
@@ -86,6 +93,7 @@ export async function loadNAGas(ctx) {
   try { crudeData = await J('data/gis/na_crude.geojson'); } catch {}
   try { productsData = await J('data/gis/na_products.geojson'); } catch {}
   try { hubData = await J('data/sarnia_dawn_hub.json'); } catch {}
+  try { mtlHubData = await J('data/montreal_hub.json'); } catch {}
 
   // Merge and prepare features
   const features = [];
@@ -618,6 +626,142 @@ export async function loadNAGas(ctx) {
     }
   }
 
+  // Add Montreal hub layer
+  if (mtlHubData) {
+    // Add operating refinery (Suncor)
+    if (mtlHubData.operatingRefinery) {
+      const refinery = mtlHubData.operatingRefinery;
+      pin(`MTL-REFINERY:${refinery.id}`, refinery.lon, refinery.lat, REFINERY_COLOR, refinery.name, {
+        kind: 'refinery',
+        x: refinery,
+        layer: 'mtl_hub',
+        capacity: refinery.capacity,
+        products: refinery.products,
+        sources: refinery.sources
+      }, 'mtl_hub', MTL_HUB_SIZE);
+    }
+
+    // Add old refineries
+    if (mtlHubData.oldRefineries) {
+      mtlHubData.oldRefineries.forEach(r => {
+        const id = r.id || `mtl-old-${mtlHubData.oldRefineries.indexOf(r)}`;
+        const label = r.current_use ? `${r.name} (${r.closed_year}, ${r.current_use})` : `${r.name} (${r.closed_year})`;
+        pin(`MTL-OLD:${id}`, r.lon, r.lat, OLD_REFINERY_COLOR, label, {
+          kind: 'fac',
+          x: r,
+          layer: 'mtl_hub',
+          closed_year: r.closed_year,
+          current_use: r.current_use,
+          sources: r.sources
+        }, 'mtl_hub', MTL_HUB_SIZE);
+      });
+    }
+
+    // Add pipelines
+    if (mtlHubData.pipelines) {
+      mtlHubData.pipelines.forEach(pipe => {
+        const g = pipe.geometry;
+        if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+        const id = pipe.id || `mtl-pipe-${mtlHubData.pipelines.indexOf(pipe)}`;
+        const name = pipe.name || pipe.operator || id;
+        const src = pipe.source_url;
+        const lic = pipe.license;
+
+        // Determine material based on accuracy
+        const accuracy = pipe.accuracy || (pipe.source_url?.includes('openstreetmap') ? 'osm' : 'estimate');
+        const isDashed = accuracy === 'estimate';
+        const material = isDashed
+          ? new C.PolylineDashMaterialProperty({
+              color: C.Color.fromCssColorString(getPipeColor(pipe.product)).withAlpha(0.7),
+              dashLength: 14
+            })
+          : C.Color.fromCssColorString(getPipeColor(pipe.product)).withAlpha(0.7);
+
+        const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+        const entity = entities.add({
+          id: `MTL-PIPE:${id}`,
+          polyline: {
+            positions,
+            width: 2.5,
+            material,
+            clampToGround: true
+          }
+        });
+
+        entity.swo = {
+          kind: 'gis',
+          layer: 'mtl_hub',
+          props: pipe,
+          src,
+          lic,
+          name,
+          operator: pipe.operator,
+          product: pipe.product,
+          diameter: pipe.diameter,
+          pressure: pipe.pressure,
+          capacity: pipe.capacity,
+          start_date: pipe.start_date,
+          retired: pipe.retired,
+          length: pipe.length,
+          accuracy: accuracy,
+          route_note: accuracy === 'osm' ? 'route follows OSM' : 'route estimated',
+          sources: [src].filter(Boolean)
+        };
+
+        add('mtl_hub', entity);
+      });
+    }
+
+    // Add tank farms
+    if (mtlHubData.tankFarms) {
+      mtlHubData.tankFarms.forEach(t => {
+        const id = t.id || `mtl-tank-${mtlHubData.tankFarms.indexOf(t)}`;
+        const label = t.operator ? `${t.name} (${t.operator})` : t.name;
+        pin(`MTL-TANK:${id}`, t.lon, t.lat, STORAGE_COLOR, label, {
+          kind: 'gis',
+          layer: 'mtl_hub',
+          props: t,
+          src: t.source_url,
+          lic: t.license,
+          operator: t.operator,
+          capacity: t.capacity,
+          products: t.products,
+          sources: t.sources
+        }, 'mtl_hub', MTL_HUB_SIZE);
+      });
+    }
+
+    // Add petrochemical plants
+    if (mtlHubData.petrochemicals) {
+      mtlHubData.petrochemicals.forEach(p => {
+        const id = p.id || `mtl-petro-${mtlHubData.petrochemicals.indexOf(p)}`;
+        const label = p.status ? `${p.name} (${p.status})` : p.name;
+        pin(`MTL-PETRO:${id}`, p.lon, p.lat, PROCESSING_COLOR, label, {
+          kind: 'gis',
+          layer: 'mtl_hub',
+          props: p,
+          src: p.source_url,
+          lic: p.license,
+          status: p.status,
+          products: p.products,
+          capacity: p.capacity,
+          sources: p.sources
+        }, 'mtl_hub', MTL_HUB_SIZE);
+      });
+    }
+  }
+
+  function getPipeColor(product) {
+    switch (product?.toLowerCase()) {
+      case 'natural gas': return NA_GAS_COLOR;
+      case 'crude oil': return CRUDE_COLOR;
+      case 'petroleum products': return PRODUCTS_COLOR;
+      case 'natural gas liquids': return NGL_HGL_COLOR;
+      default: return NA_GAS_COLOR;
+    }
+  }
+
   return {
     entities: gasLines,
     info: {
@@ -634,7 +778,8 @@ export async function loadNAGas(ctx) {
       processing: processingData?.features?.length || 0,
       crude: crudeData?.features?.length || 0,
       products: productsData?.features?.length || 0,
-      hub: hubData ? (hubData.plants?.length || 0) + (hubData.storage?.length || 0) + (hubData.compressors?.length || 0) + (hubData.pipelines?.length || 0) : 0
+      hub: hubData ? (hubData.plants?.length || 0) + (hubData.storage?.length || 0) + (hubData.compressors?.length || 0) + (hubData.pipelines?.length || 0) : 0,
+      mtl_hub: mtlHubData ? (mtlHubData.pipelines?.length || 0) + (mtlHubData.tankFarms?.length || 0) + (mtlHubData.petrochemicals?.length || 0) + (mtlHubData.oldRefineries?.length || 0) + (mtlHubData.operatingRefinery ? 1 : 0) : 0
     }
   };
 }
@@ -697,6 +842,11 @@ export function productsLegend() {
 // Legend HTML for Sarnia/Dawn hub layer
 export function hubLegend() {
   return `<div data-c="hub"><i style="background:${HUB_COLOR}"></i><label><input type="checkbox" checked> Sarnia/Dawn hub</label></div>`;
+}
+
+// Legend HTML for Montreal hub layer
+export function mtlHubLegend() {
+  return `<div data-c="mtl_hub"><i style="background:${MTL_HUB_COLOR}"></i><label><input type="checkbox" checked> Montreal hub</label></div>`;
 }
 
 // v0.6 Old refineries (closed / converted / never-operated plants, all of North America): data/old_refineries.json
