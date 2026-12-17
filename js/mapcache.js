@@ -27,6 +27,9 @@ const ALLOW_PATHS = {
   'elevation-tiles-prod.s3.amazonaws.com': ['/terrarium/']
 };
 
+// LOD cache keys for continent-scale rendering
+const LOD_KEY_PREFIX = 'lod:';
+
 let dbPromise = null;
 let quotaInfo = { quota: CAP, usage: 0 };
 let persisted = false;
@@ -128,7 +131,7 @@ export function cacheable(url) {
 }
 
 export function diskAllowed(key) {
-  return !key.startsWith(V + ':esri:');
+  return !key.startsWith(V + ':esri:') && !key.startsWith(LOD_KEY_PREFIX);
 }
 
 async function get(key) {
@@ -382,6 +385,7 @@ export async function stats() {
   let count = 0;
   let bytes = 0;
   let esriBytes = 0;
+  let lodBytes = 0;
 
   try {
     const db = await getDB();
@@ -400,6 +404,9 @@ export async function stats() {
           if (cursor.value.key.startsWith(V + ':esri:')) {
             esriBytes += cursor.value.size;
           }
+          if (cursor.value.key.startsWith(LOD_KEY_PREFIX)) {
+            lodBytes += cursor.value.size;
+          }
           cursor.continue();
         } else {
           resolve();
@@ -417,7 +424,8 @@ export async function stats() {
     cap: quotaInfo.quota,
     persisted,
     notice: persisted ? 'Cache is persisted' : 'Cache may be cleared by browser',
-    esriBytes
+    esriBytes,
+    lodBytes
   };
 }
 
@@ -430,4 +438,34 @@ export async function clear() {
   } catch (e) {
     console.error('Clear failed:', e);
   }
+}
+
+/**
+ * Generate LOD cache key for a resource
+ * @param {string} baseKey - The base cache key
+ * @param {string} lodLevel - The LOD level ('display' or 'full')
+ * @returns {string} The LOD-specific cache key
+ */
+export function lodKey(baseKey, lodLevel) {
+  return `${LOD_KEY_PREFIX}${baseKey}:${lodLevel}`;
+}
+
+/**
+ * Check if a key is an LOD key
+ * @param {string} key - The cache key to check
+ * @returns {boolean} True if the key is an LOD key
+ */
+export function isLodKey(key) {
+  return key.startsWith(LOD_KEY_PREFIX);
+}
+
+/**
+ * Get the base key from an LOD key
+ * @param {string} lodKey - The LOD cache key
+ * @returns {string|null} The base key or null if not an LOD key
+ */
+export function getBaseKey(lodKey) {
+  if (!isLodKey(lodKey)) return null;
+  const parts = lodKey.split(':');
+  return parts.slice(2).join(':');
 }
