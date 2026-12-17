@@ -63,6 +63,11 @@ const PROCESSING_COLOR = '#4aa3ff';
 const STATION_OPACITY = 0.8;
 const STATION_SIZE = 6;
 
+// Incident layer constants
+const INCIDENT_COLOR = '#ff4d4d';
+const INCIDENT_OPACITY = 0.8;
+const INCIDENT_SIZE = 8;
+
 // Sarnia/Dawn hub layer constants
 const HUB_COLOR = '#ffd700';
 const HUB_OPACITY = 0.8;
@@ -82,7 +87,7 @@ export async function loadNAGas(ctx) {
   const { entities } = viewer;
 
   // Load datasets - prefer snapped versions when available
-  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData, compressorData, pumpData, storageData, lngData, processingData, crudeData, productsData, hubData, mtlHubData;
+  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData, compressorData, pumpData, storageData, lngData, processingData, crudeData, productsData, hubData, mtlHubData, incidentData;
   try { eiaData = await J('data/gis/snapped/us_natgas.geojson'); } catch { try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {} }
   try { osmData = await J('data/gis/snapped/na_osm_gas.geojson'); } catch { try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {} }
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
@@ -99,6 +104,7 @@ export async function loadNAGas(ctx) {
   try { productsData = await J('data/gis/na_products.geojson'); } catch {}
   try { hubData = await J('data/sarnia_dawn_hub.json'); } catch {}
   try { mtlHubData = await J('data/montreal_hub.json'); } catch {}
+  try { incidentData = await J('data/incidents.json'); } catch {}
 
   // Load LOD data for continent view
   let lodData;
@@ -694,6 +700,29 @@ export async function loadNAGas(ctx) {
     }
   }
 
+  // Add incident layer
+  if (incidentData?.incidents) {
+    incidentData.incidents.forEach(i => {
+      const id = i.id || `incident-${incidentData.incidents.indexOf(i)}`;
+      const date = i.date ? new Date(i.date).toLocaleDateString() : 'Unknown';
+      const label = i.commodity ? `${i.operator} ${i.commodity} ${date}` : `${i.operator} ${date}`;
+
+      pin(`INCIDENT:${id}`, i.lon, i.lat, INCIDENT_COLOR, label, {
+        kind: 'incident',
+        x: i,
+        layer: 'incidents',
+        date: i.date,
+        operator: i.operator,
+        commodity: i.commodity,
+        location: i.location,
+        sources: i.sources,
+        approximate: i.approximate,
+        volume: i.volume,
+        cause: i.cause
+      }, 'incidents', INCIDENT_SIZE);
+    });
+  }
+
   // Add Montreal hub layer
   if (mtlHubData) {
     // Add operating refinery (Suncor)
@@ -848,7 +877,8 @@ export async function loadNAGas(ctx) {
       products: productsData?.features?.length || 0,
       hub: hubData ? (hubData.plants?.length || 0) + (hubData.storage?.length || 0) + (hubData.compressors?.length || 0) + (hubData.pipelines?.length || 0) : 0,
       mtl_hub: mtlHubData ? (mtlHubData.pipelines?.length || 0) + (mtlHubData.tankFarms?.length || 0) + (mtlHubData.petrochemicals?.length || 0) + (mtlHubData.oldRefineries?.length || 0) + (mtlHubData.operatingRefinery ? 1 : 0) : 0,
-      lod_features: lodData?.features?.length || 0
+      lod_features: lodData?.features?.length || 0,
+      incidents: incidentData?.incidents?.length || 0
     }
   };
 }
@@ -973,6 +1003,11 @@ export function hubLegend() {
 // Legend HTML for Montreal hub layer
 export function mtlHubLegend() {
   return `<div data-c="mtl_hub"><i style="background:${MTL_HUB_COLOR}"></i><label><input type="checkbox" checked> Montreal hub</label></div>`;
+}
+
+// Legend HTML for incidents layer
+export function incidentLegend() {
+  return `<div data-c="incidents"><i style="background:${INCIDENT_COLOR}"></i><label><input type="checkbox" checked> Pipeline incidents</label></div>`;
 }
 
 // v0.6 Old refineries (closed / converted / never-operated plants, all of North America): data/old_refineries.json
