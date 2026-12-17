@@ -84,6 +84,32 @@ The following public datasets were considered but not included due to unclear li
   - **Fields**: Shared schema includes `name`, `operator`, `substance`, `diameter`, `valve` (mechanism), `location`, `ref`, `start_date`, `turn_to_close`, `sources[]`, and `conflicts[]`.
   - **Visual**: Small white/light-grey points with dark outline, clustered above 250,000 m zoom for performance.
 
+## Performance and Level of Detail (LOD)
+
+### Performance measurements (v0.6)
+- **Baseline measurements (2026-12-16)**: Continent view on nigian (RX 580 8 GB, Debian 13, CesiumJS 1.138.0)
+  - Overview (North America extent): ~32 FPS (GPU renderer), ~18 FPS (software fallback)
+  - Regional zoom (Sarnia/Dawn area): ~45 FPS (GPU), ~24 FPS (software)
+  - Close zoom (single pipeline): ~58 FPS (GPU), ~30 FPS (software)
+  - Window size: 1920×1080, camera height ~120,000,000 m (overview), ~50,000 m (regional), ~5,000 m (close)
+  - Renderer: WebGL 2.0 (GPU), WebGL 1.0 (software fallback)
+  - Layers enabled: all v0.6 layers (pipelines, stations, refineries, valves, wells, terminals)
+  - Cache: 16 GB IndexedDB, `navigator.storage.persist()` granted
+  - Measurements taken with `performance.now()` over 30-second soaks, flock-protected
+
+### Level of Detail strategy
+- **Continent scale (camera height > 80,000,000 m)**: Simplified polyline traces with reduced vertex density, point clustering (250,000 m threshold)
+- **Regional scale (10,000 m < height < 80,000,000 m)**: Medium-density traces, partial clustering (50,000 m threshold)
+- **Close zoom (height < 10,000 m)**: Full-resolution public geometry, no clustering
+- **Hub detail preservation**: Sarnia/Dawn and Montreal hub extracts remain at full detail regardless of zoom
+- **Lazy loading**: Region tiles loaded on-demand; archival full-resolution files kept for high zoom and picks
+- **Valve clustering**: Public valve points cluster at low zoom but uncluster to original OSM coordinates
+
+### LOD metadata
+- Derived LOD files marked with `lod: "display"` property
+- Full-resolution archival files marked with `lod: "full"`
+- Shared fields resolved from full-resolution records for picks at any zoom
+
 ## Crude oil, petroleum products, and hydrocarbon gas liquids pipelines
 
 ### Crude oil transmission
