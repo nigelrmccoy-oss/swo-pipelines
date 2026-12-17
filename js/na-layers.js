@@ -40,9 +40,14 @@ const PRODUCTS_WIDTH = 2.5;
 
 // Zoom bands for LOD
 const NA_GAS_LOD = {
-  continent: 2.5e6,  // Display LOD
-  regional: 2.5e5    // Full detail
+  continent: 2.5e6,  // Display LOD - simplified lines
+  regional: 2.5e5    // Full detail - public traces
 };
+
+// LOD management
+let currentLod = 'full';
+let lastCameraHeight = 0;
+let lodSwitching = false;
 
 // Refinery layer constants
 const REFINERY_COLOR = '#ffd700';
@@ -77,7 +82,7 @@ export async function loadNAGas(ctx) {
   const { entities } = viewer;
 
   // Load datasets - prefer snapped versions when available
-  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData, compressorData, pumpData, storageData, lngData, processingData, crudeData, productsData, hubData;
+  let eiaData, osmData, naceiData, cerData, refineryData, kwGasData, ngLhglData, compressorData, pumpData, storageData, lngData, processingData, crudeData, productsData, hubData, mtlHubData;
   try { eiaData = await J('data/gis/snapped/us_natgas.geojson'); } catch { try { eiaData = await J('data/gis/us_natgas.geojson'); } catch {} }
   try { osmData = await J('data/gis/snapped/na_osm_gas.geojson'); } catch { try { osmData = await J('data/gis/na_osm_gas.geojson'); } catch {} }
   try { naceiData = await J('data/gis/na_nacei_crossings.geojson'); } catch {}
@@ -95,10 +100,17 @@ export async function loadNAGas(ctx) {
   try { hubData = await J('data/sarnia_dawn_hub.json'); } catch {}
   try { mtlHubData = await J('data/montreal_hub.json'); } catch {}
 
+  // Load LOD data for continent view
+  let lodData;
+  try { lodData = await J('data/gis/lod/na_gas_lod.geojson'); } catch {}
+
   // Merge and prepare features
   const features = [];
   if (eiaData?.features) features.push(...eiaData.features);
   if (osmData?.features) features.push(...osmData.features);
+
+  // Set up LOD switching based on camera height
+  setupLodSwitching(viewer);
 
   // Add NACEI crossings as points
   if (naceiData?.features) {
@@ -461,8 +473,11 @@ export async function loadNAGas(ctx) {
     });
   }
 
-  // Create polyline entities
+  // Create polyline entities with LOD support
   const gasLines = [];
+  const fullDetailEntities = new Map(); // Store full detail entities for LOD switching
+
+  // Add full detail entities first
   features.forEach(f => {
     const g = f.geometry;
     if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
@@ -511,12 +526,65 @@ export async function loadNAGas(ctx) {
       length: p.length,
       accuracy: accuracy,
       route_note: accuracy === 'osm' ? 'route follows OSM' : 'route estimated',
-      sources: [src].filter(Boolean)
+      sources: [src].filter(Boolean),
+      lod: 'full'
     };
 
+    fullDetailEntities.set(id, entity);
     gasLines.push(entity);
     add('na-gas', entity);
   });
+
+  // Add LOD entities if available
+  if (lodData?.features && lodData.features.length > 0) {
+    lodData.features.forEach(f => {
+      const g = f.geometry;
+      if (!g || g.type !== 'LineString' || !g.coordinates || g.coordinates.length < 2) return;
+
+      const p = f.properties || {};
+      const id = p.id || `na-gas-lod-${lodData.features.indexOf(f)}`;
+      const name = p.name || p.operator || id;
+      const src = p.source_url || f.source_url;
+      const lic = p.license || f.license;
+
+      // LOD lines use solid material for better performance
+      const material = C.Color.fromCssColorString(NA_GAS_COLOR).withAlpha(NA_GAS_OPACITY * 0.8);
+
+      const positions = g.coordinates.map(c => C.Cartesian3.fromDegreesArray(c));
+      const entity = entities.add({
+        id: `NA-GAS-LOD:${id}`,
+        polyline: {
+          positions,
+          width: NA_GAS_WIDTH * 0.8, // Slightly thinner for LOD
+          material,
+          clampToGround: true
+        }
+      });
+
+      entity.swo = {
+        kind: 'gis',
+        layer: 'na-gas',
+        props: p,
+        src,
+        lic,
+        name,
+        operator: p.operator,
+        product: p.product || 'natural gas',
+        diameter: p.diameter,
+        pressure: p.pressure,
+        capacity: p.capacity,
+        start_date: p.start_date,
+        retired: p.retired,
+        length: p.length,
+        lod: 'display'
+      };
+
+      // Hide LOD entities initially
+      entity.show = false;
+      gasLines.push(entity);
+      add('na-gas', entity);
+    });
+  }
 
   // Add Sarnia/Dawn hub layer
   if (hubData) {
@@ -779,9 +847,67 @@ export async function loadNAGas(ctx) {
       crude: crudeData?.features?.length || 0,
       products: productsData?.features?.length || 0,
       hub: hubData ? (hubData.plants?.length || 0) + (hubData.storage?.length || 0) + (hubData.compressors?.length || 0) + (hubData.pipelines?.length || 0) : 0,
-      mtl_hub: mtlHubData ? (mtlHubData.pipelines?.length || 0) + (mtlHubData.tankFarms?.length || 0) + (mtlHubData.petrochemicals?.length || 0) + (mtlHubData.oldRefineries?.length || 0) + (mtlHubData.operatingRefinery ? 1 : 0) : 0
+      mtl_hub: mtlHubData ? (mtlHubData.pipelines?.length || 0) + (mtlHubData.tankFarms?.length || 0) + (mtlHubData.petrochemicals?.length || 0) + (mtlHubData.oldRefineries?.length || 0) + (mtlHubData.operatingRefinery ? 1 : 0) : 0,
+      lod_features: lodData?.features?.length || 0
     }
   };
+}
+
+// LOD switching setup
+function setupLodSwitching(viewer) {
+  const { camera, clock } = viewer;
+  let lastCheck = 0;
+
+  // Check camera height every frame
+  viewer.scene.postRender.addEventListener(() => {
+    const now = performance.now();
+    if (now - lastCheck < 100) return; // Throttle to ~10fps
+    lastCheck = now;
+
+    const cameraHeight = camera.positionCartographic?.height || 0;
+    const cameraChanged = Math.abs(cameraHeight - lastCameraHeight) > 1000; // 1km threshold
+
+    if (cameraChanged) {
+      lastCameraHeight = cameraHeight;
+      updateLod(cameraHeight);
+    }
+  });
+}
+
+function updateLod(cameraHeight) {
+  if (lodSwitching) return;
+  lodSwitching = true;
+
+  const { viewer } = window; // Access viewer from global scope
+  if (!viewer) {
+    lodSwitching = false;
+    return;
+  }
+
+  const { entities } = viewer;
+  const newLod = cameraHeight > NA_GAS_LOD.continent ? 'display' : 'full';
+
+  if (newLod === currentLod) {
+    lodSwitching = false;
+    return;
+  }
+
+  currentLod = newLod;
+
+  // Toggle entities based on LOD
+  entities.values.forEach(entity => {
+    if (!entity.swo || entity.swo.layer !== 'na-gas') return;
+
+    const isLodEntity = entity.id.startsWith('NA-GAS-LOD:');
+    const shouldShow = (isLodEntity && newLod === 'display') ||
+                      (!isLodEntity && newLod === 'full');
+
+    if (entity.show !== shouldShow) {
+      entity.show = shouldShow;
+    }
+  });
+
+  lodSwitching = false;
 }
 
 // Legend HTML for NA gas layer
@@ -858,4 +984,13 @@ export async function loadOldRefineries(ctx) {
   try { d = await J('data/old_refineries.json'); } catch { return { sites: [], info: null }; }
   for (const s of d.sites) pin('OR:' + s.id, s.lon, s.lat, OLD_REFINERY_COLOR, '⊘ ' + s.name, { kind: 'fac', x: s }, 'decom', 11, '#ff3b3b');
   return { sites: d.sites, info: { n: d.sites.length, generated: d.generated, sources: d.sources } };
+}
+
+// Performance monitoring utility
+export function monitorPerformance(label, callback) {
+  const start = performance.now();
+  const result = callback();
+  const duration = performance.now() - start;
+  console.debug(`[PERF] ${label}: ${duration.toFixed(2)}ms`);
+  return result;
 }
