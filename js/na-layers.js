@@ -700,12 +700,17 @@ export async function loadNAGas(ctx) {
     }
   }
 
-  // Add incident layer
+  // Add incident layer with clustering support
   if (incidentData?.incidents) {
     incidentData.incidents.forEach(i => {
       const id = i.id || `incident-${incidentData.incidents.indexOf(i)}`;
       const date = i.date ? new Date(i.date).toLocaleDateString() : 'Unknown';
       const label = i.commodity ? `${i.operator} ${i.commodity} ${date}` : `${i.operator} ${date}`;
+
+      // Build sources string for display
+      const sourcesStr = Array.isArray(i.sources) && i.sources.length > 0
+        ? i.sources.map(s => `<a href="${s.url}" target="_blank">${s.name || s.url}</a>`).join(', ')
+        : 'No source available';
 
       pin(`INCIDENT:${id}`, i.lon, i.lat, INCIDENT_COLOR, label, {
         kind: 'incident',
@@ -718,7 +723,8 @@ export async function loadNAGas(ctx) {
         sources: i.sources,
         approximate: i.approximate,
         volume: i.volume,
-        cause: i.cause
+        cause: i.cause,
+        sources_str: sourcesStr
       }, 'incidents', INCIDENT_SIZE);
     });
   }
