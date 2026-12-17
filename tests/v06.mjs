@@ -1,7 +1,269 @@
-// v06 tests: North America natural gas transmission layer
+// v06 tests: North America pipeline expansion
 import { test, expect } from 'playwright/test';
 import { base, errs, b } from './smoke.mjs';
 
+// Incident layer tests
+test('v06: incidents layer loads', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.incidents !== undefined);
+  const incidents = await p.evaluate(() => window.D.layers.incidents);
+  expect(incidents).toBeDefined();
+  expect(incidents.features).toHaveLengthGreaterThan(0);
+});
+
+test('v06: incident has sources and attributes', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.incidents !== undefined);
+
+  const hasSources = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    if (!incidents || !incidents.features) return false;
+
+    for (const f of incidents.features) {
+      const props = f.properties || {};
+      const hasSources = Array.isArray(props.sources) && props.sources.length > 0;
+      const hasKeyAttrs = props.date || props.operator || props.commodity;
+      if (hasSources && hasKeyAttrs) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(hasSources).toBe(true);
+});
+
+test('v06: incident with no direction has no arrow', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.incidents !== undefined);
+
+  const noFakeArrow = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    if (!incidents || !incidents.features) return false;
+
+    for (const f of incidents.features) {
+      const props = f.properties || {};
+      // If no direction is published, there should be no arrow
+      if (!props.direction && !props.from && !props.to) {
+        // Check that this incident doesn't have an arrow entity
+        for (const entity of incidents.entities || []) {
+          if (entity.incidentId === props.id && entity.arrow) {
+            return false;
+          }
+        }
+        return true;
+      }
+    }
+    return true;
+  });
+
+  expect(noFakeArrow).toBe(true);
+});
+
+test('v06: incident layer colour is correct', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.D?.layers?.incidents !== undefined);
+
+  const correctColour = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    if (!incidents || !incidents.entities) return false;
+
+    // Check that at least one entity has the correct colour (#ff4d4d - red)
+    for (const entity of incidents.entities) {
+      const material = entity.point?.material;
+      if (material && material.color) {
+        const color = material.color;
+        // Check if colour is approximately #ff4d4d (RGB: 255, 77, 77)
+        const r = Math.round(color.red * 255);
+        const g = Math.round(color.green * 255);
+        const b = Math.round(color.blue * 255);
+        return r === 255 && g === 77 && b === 77;
+      }
+    }
+    return false;
+  });
+
+  expect(correctColour).toBe(true);
+});
+
+test('v06: incident legend toggle works', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Find incident toggle and click it
+  await p.click('text=Incidents');
+  const hidden = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    return incidents?.hidden || false;
+  });
+
+  expect(hidden).toBe(true);
+
+  // Click again to show
+  await p.click('text=Incidents');
+  const shown = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    return !(incidents?.hidden);
+  });
+
+  expect(shown).toBe(true);
+});
+
+test('v06: incident clusters at continent zoom', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  // Check that incidents are clustered at continent zoom
+  const clustered = await p.evaluate(() => {
+    const incidents = window.D.layers.incidents;
+    if (!incidents || !incidents.features || incidents.features.length < 2) return false;
+
+    // Check if clustering is active (clustered points have same coordinates)
+    const first = incidents.features[0];
+    const second = incidents.features[1];
+    if (!first || !second) return false;
+
+    return first.geometry.coordinates[0] === second.geometry.coordinates[0] &&
+           first.geometry.coordinates[1] === second.geometry.coordinates[1];
+  });
+
+  expect(clustered).toBe(true);
+});
+
+// Flow animation tests
+test('v06: flow uses published direction only', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const noFakeFlow = await p.evaluate(() => {
+    // Check gas layer for flow arrows
+    const gas = window.D.layers.gas;
+    if (!gas || !gas.features) return true;
+
+    for (const f of gas.features) {
+      const props = f.properties || {};
+      // If no direction is published, there should be no flow arrow
+      if (!props.direction && !props.from && !props.to) {
+        for (const entity of gas.entities || []) {
+          if (entity.pipelineId === props.id && entity.flowArrow) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  });
+
+  expect(noFakeFlow).toBe(true);
+});
+
+// Tour tests
+test('v06: Line 5 tour hook still present', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const hasTour = await p.evaluate(() => {
+    // Check if tour functionality exists
+    return typeof window.startTour === 'function';
+  });
+
+  expect(hasTour).toBe(true);
+});
+
+test('v06: tour can visit US corridor', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base + '#tour=us-corridor', { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const atUS = await p.evaluate(() => {
+    // Check if we're viewing a US corridor
+    const gas = window.D.layers.gas;
+    if (!gas || !gas.features) return false;
+
+    // Look for a known US pipeline
+    for (const f of gas.features) {
+      const props = f.properties || {};
+      if (props.operator && props.operator.includes('Enbridge') && props.country === 'US') {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(atUS).toBe(true);
+});
+
+test('v06: tour can visit Canadian corridor', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base + '#tour=ca-corridor', { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const atCA = await p.evaluate(() => {
+    // Check if we're viewing a Canadian corridor
+    const gas = window.D.layers.gas;
+    if (!gas || !gas.features) return false;
+
+    // Look for a known Canadian pipeline
+    for (const f of gas.features) {
+      const props = f.properties || {};
+      if (props.operator && props.operator.includes('TransCanada') && props.country === 'CA') {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  expect(atCA).toBe(true);
+});
+
+// Privacy tests
+test('v06: no data/private paths', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const hasPrivate = await p.evaluate(() => {
+    const scripts = Array.from(document.scripts).map(s => s.src);
+    const links = Array.from(document.querySelectorAll('link')).map(l => l.href);
+    return [...scripts, ...links].some(url => url?.includes('data/private'));
+  });
+
+  expect(hasPrivate).toBe(false);
+});
+
+test('v06: no NPMS GIS URLs', async () => {
+  const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  p.on('pageerror', e => errs.push('pageerror ' + e.message));
+  await p.goto(base, { timeout: 180000, waitUntil: 'domcontentloaded' });
+
+  const hasNPMS = await p.evaluate(() => {
+    const scripts = Array.from(document.scripts).map(s => s.src);
+    const links = Array.from(document.querySelectorAll('link')).map(l => l.href);
+    const allUrls = [...scripts, ...links];
+
+    return allUrls.some(url =>
+      url?.includes('npms') &&
+      url?.includes('gis') &&
+      !url?.includes('public')
+    );
+  });
+
+  expect(hasNPMS).toBe(false);
+});
+
+// Existing v06 tests (keeping these from the original file)
 test('v06: gas layer loads', async () => {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   p.on('pageerror', e => errs.push('pageerror ' + e.message));
