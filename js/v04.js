@@ -109,7 +109,7 @@ export function createV04(ctx) {
     W.shown.ms = Math.round(performance.now() - t0); W.shown.total = info.wells;
     const el = document.getElementById('wellsInfo'); if (el) el.textContent = infoText();
   }
-  const infoText = () => W.on && W.shown.mode !== 'none' ? `${fmt(W.shown.n)} wells in view (of ${fmt(info.wells)}) · ${W.shown.mode === 'points' ? 'individual points' : `${fmt(W.shown.drawn)} clusters (${W.shown.cell}° cells), zoom in to see wells`}` : 'off: toggle the “Wells & field” button';
+  const infoText = () => W.on && W.shown.mode !== 'none' ? `${fmt(W.shown.n)} wells in view (of ${fmt(info.wells)}) · ${W.shown.mode === 'points' ? 'individual points' : `${fmt(W.shown.drawn)} clusters (${W.shown.cell}° cells), zoom in to see wells`} ${W.shown.ms ? `(${W.shown.ms}ms)` : ''}` : 'off: toggle the “Wells & field” button';
   function wellPopup(p) {
     const R = W.regions[p.r], m = R.m, i = p.i, I = R.i32, ti = R.u8[16 * i + 12], si = R.u8[16 * i + 13], oi = R.u16[8 * i + 7];
     const typ = m.types[ti], st = m.statuses[si], lon = I[4 * i] * 1e-5, lat = I[4 * i + 1] * 1e-5, id = I[4 * i + 2] >>> 0, rows = []; const r = (k, v) => rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`);
