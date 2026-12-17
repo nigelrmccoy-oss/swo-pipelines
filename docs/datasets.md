@@ -66,6 +66,21 @@
 - `data/gis/refineries.geojson`: operating refineries (150+); sources: EIA Refinery Capacity Report 2026 (US, public domain), HIFLD PEDP Petroleum Refineries (US, DataLumos DOI 10.3886/E240514V1), NACEI refineries layer 10 (CA/US/MX, OGL-Canada), OSM industrial=refinery (ODbL); merged with conflict tracking; retrieved 2026-11-22
 - Mexico OSM layer: NOT included. Three Overpass attempts on 2026-10-13 (overpass-api.de, kumi.systems, private.coffee) returned 504. Mexico appears only through NACEI border-crossing points.
 
+## Public pipeline incidents layer
+
+### Public incident data
+- **PHMSA incident flagged files**: U.S. pipeline incidents from PHMSA's official public CSV files. Includes date, operator, commodity, location, injuries, fatalities, volume, cause, and approximate-location flag. Source: https://www.phmsa.dot.gov/data-and-statistics/pipeline/pipeline-incident-flagged-files (U.S. Government public domain). Locations are approximate per PHMSA; marked with `approximate_location: true` when the source indicates.
+- **CER incident data**: Canadian federally regulated pipeline incidents since 2008 from the Canadian Energy Regulator. Includes date, operator, commodity, location, injuries, fatalities, volume, cause, and approximate-location flag. Source: https://www.cer-rec.gc.ca/en/safety-environment/industry-performance/pipeline-incident-data/index.html (Open Government Licence - Canada). Locations are approximate per CER; marked with `approximate_location: true`.
+- **Data quality notes**:
+  - **No invented incidents**: Only incidents published in the official CSV files are included. No incidents are inferred or created.
+  - **Published fields only**: Only fields present in the source CSV are included. No invented volumes, causes, or coordinates.
+  - **Approximate coordinates**: When the source indicates coordinates are approximate, marked with `approximate_location: true`.
+  - **Fields**: Shared schema includes `date`, `operator`, `commodity`, `location`, `latitude`, `longitude`, `injuries`, `fatalities`, `volume`, `units`, `cause`, `approximate_location`, `source`, `source_url`, `retrieved`, and `sources[]`.
+  - **Visual**: Small red points (`#ff4d4d`) with dark outline, clustered at continent zoom (250,000 m threshold), unclustered at regional/local zoom. Faceplate shows all published fields plus source URL.
+
+### Fetch tool
+- `tools/fetch_incidents.py`: Downloads PHMSA and CER incident CSV files, extracts key fields, and creates a compact JSON output with licensing and retrieval metadata. Licence: mixed (PHMSA public domain, CER OGL-Canada).
+
 ## Dropped sources
 
 The following public datasets were considered but not included due to unclear licensing or access restrictions:
