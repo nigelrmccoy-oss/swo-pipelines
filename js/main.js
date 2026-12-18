@@ -97,6 +97,8 @@ for (const ln of D.lines) {
   // split each part into solid runs and coarse straight runs (> COARSE_KM), the latter drawn dashed
   const raw = partsOf(ln), parts = [], coarse = [];
   for (const pt of raw) { let cur = [pt[0]]; for (let i = 1; i < pt.length; i++) { if (!approx && hav(pt[i - 1], pt[i]) > COARSE_KM) { if (cur.length > 1) parts.push(cur); coarse.push([pt[i - 1], pt[i]]); cur = [pt[i]]; } else cur.push(pt[i]); } if (cur.length > 1) parts.push(cur); }
+  // Ensure proper rendering order to avoid z-fighting
+  if (parts.length > 0) parts.sort((a, b) => C.Cartesian3.distance(a[0], a[1]) - C.Cartesian3.distance(b[0], b[1]));
   let e0 = null;
   const all = raw.flat(), rect = all.length ? C.Rectangle.fromDegrees(Math.min(...all.map(q => q[0])) - 0.1, Math.min(...all.map(q => q[1])) - 0.1, Math.max(...all.map(q => q[0])) + 0.1, Math.max(...all.map(q => q[1])) + 0.1) : null;
   if (parts.length > 3) { // batch multi-part (EIA/OSM segment) lines into one primitive
@@ -181,7 +183,7 @@ function open(p) {
   } else {
     const keys = p.kind === 'line' ? ['operator', 'product', 'diameter', 'capacity', 'length', 'route', 'endpoints', 'in_service', 'status'] : p.kind === 'fac' ? ['operator', 'operator_history', 'years', 'product', 'capacity', 'status', 'current_use'] : [];
     rows = keys.map(k => `<tr><td>${k.replace('_', ' ')}</td><td>${val(x[k] ?? (k === 'diameter' ? x.diameter_in : undefined))}</td></tr>`).join('') + (x.incidents || []).map(i => `<tr><td>incident</td><td>${val(i)}</td></tr>`).join('');
-    if (p.kind === 'station' || p.kind === 'crossing') rows = Object.entries(x).filter(([k]) => !['sources', 'name'].includes(k)).map(([k, v]) => `<tr><td>${k}</td><td>${v ?? '<span class=unk>unknown</span>'}</td></tr>`).join('') + `<tr><td>sources</td><td>${srcLinks(x.sources)}</td></tr>`;
+    if (p.kind === 'station' || p.kind === 'crossing') rows = Object.entries(x).filter(([k]) => !['sources', 'name'].includes(k)).map(([k, v]) => `<tr><td>${k}</td><td>${v ?? '<span class=unk>unknown</span>'}</td></tr>`).join('') + `<tr><td>sources</td><td>${srcLinks(x.sources) || '<span class=unk>no sources listed</span>'}</td></tr>`;
     if (x.route_accuracy) { const a = x.route_accuracy; rows += `<tr><td>route accuracy</td><td><b class="${/approx|unknown|not drawn|partial/.test(a.level) ? 'sch' : ''}">${esc(a.level)}</b>${a.matched_share != null ? ` · ${Math.round(a.matched_share * 100)}% of the route length follows a source dataset${a.straight_runs_over_25km_km ? ' (that source line is itself schematic: see the straight-run note)' : ''}` : ''}${a.drawn_km != null && !x.connector ? `<br>drawn ${a.drawn_km} km${a.stated_km ? ` vs ${a.stated_km} km stated` : ''} · longest straight run ${a.longest_straight_km} km${a.straight_runs_over_25km_km ? ` · ${a.straight_runs_over_25km_km} km in straight runs > 25 km (dashed)` : ''}` : ''}${(a.issues || []).map(t => `<br><span class="sch">⚠ ${esc(t)}</span>`).join('')}<br><small>${esc(a.note)}${a.datasets ? '<br>datasets: ' + a.datasets.join(', ') : ''}</small><br>${srcLinks(a.sources)}</td></tr>`; }
     if (p.kind === 'fac' && x.kind === 'refinery_decom') {
       const y = oldYears(x);
@@ -266,7 +268,12 @@ viewer.scene.preRender.addEventListener(() => {
   for (const f of flows) {
     f.stopped = (l5off && (f.ln.id === 'line5' || f.ln.id === 'line5_straits')) || f.ln.kind === 'project' || /Replaced/.test(f.ln.status?.value || '');
     const vis = show[f.ln.commodity] !== false && !f.stopped;
-    for (const d of f.dots) { d.p.show = vis; if (!vis) continue; d.t = (d.t + dt * f.v * 1000 / f.L) % 1; d.p.position = lift(along(f, d.t)); }
+    for (const d of f.dots) {
+      d.p.show = vis;
+      if (!vis) continue;
+      d.t = (d.t + dt * f.v * 1000 / f.L) % 1;
+      d.p.position = lift(along(f, d.t));
+    }
   }
 });
 function notFound(label) { if (sMsg) sMsg.textContent = `Not found: "${label}"`; fp.innerHTML = `<button style="float:right" id="fpx">✕</button><h3>Not found</h3>No line, facility or operator matches <code>${esc(label)}</code>. Check the link, or use the search box.`; fp.classList.remove('hidden'); document.getElementById('fpx').onclick = closeFp; hs.open = null; }
