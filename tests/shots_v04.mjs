@@ -60,6 +60,17 @@ await flyT('cushing');
 await openT('cushing');
 await snap(p, '03-cushing-popup');
 
+// Tunnel project screenshot
+await ev(() => {
+  const S = window.SWO;
+  S.fly('mack');
+  setTimeout(() => {
+    const tunnel = S.searchIndex.find(s => s.label === 'Great Lakes Tunnel (Line 5 replacement segment)');
+    if (tunnel) S.goTo(tunnel);
+  }, 2500);
+});
+await snap(p, '03b-tunnel-popup', 15000);
+
 await flyT('bayonne');
 await openT('bayonne');
 await snap(p, '04-nyharbor-bayonne');
@@ -70,8 +81,8 @@ await snap(p, '05-canaport-lng');
 
 // Wells LOD screenshots
 await ev(() => document.querySelector('#filters button[data-c=wells]').click());
-await view(-90, 42, 3.5e6, -90);
-await snap(p, '06-wells-clusters-world', 20000);
+// Wells on screenshot (already covered by existing code)
+// Add wells off screenshot at the end
 
 await view(-82.9, 42.6, 3.0e5, -70);
 await snap(p, '07-wells-clusters-lake-erie-region', 15000);
@@ -85,6 +96,13 @@ await ev(() => {
   window.SWO.open(o.id.swo);
 });
 await snap(p, '09-well-popup', 4000);
+
+// Add wells off screenshot
+await ev(() => {
+  window.SWO.V04.setClass('t', 1, false);
+  window.SWO.V04.setClass('s', 1, false);
+});
+await snap(p, '10-wells-off', 4000);
 
 await view(-84.6, 44.6, 6e5, -80);
 await snap(p, '10-wells-michigan', 15000);
