@@ -15,7 +15,7 @@ const banner = document.getElementById('banner'), tip = document.getElementById(
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//.test(String(u)) ? esc(u) : '#';
 const hav = (a, b) => { const r = Math.PI / 180, dl = (b[1] - a[1]) * r, dn = (b[0] - a[0]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
-const COARSE_KM = 25; // straight runs longer than this are schematic (EIA liquids layer / approximate legs) -> drawn dashed
+const COARSE_KM = 30; // straight runs longer than this are schematic (EIA liquids layer / approximate legs) -> drawn dashed
 
 const imagery = new C.UrlTemplateImageryProvider({ url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maximumLevel: 19,
   credit: 'Powered by Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
@@ -98,7 +98,7 @@ for (const ln of D.lines) {
   const raw = partsOf(ln), parts = [], coarse = [];
   for (const pt of raw) { let cur = [pt[0]]; for (let i = 1; i < pt.length; i++) { if (!approx && hav(pt[i - 1], pt[i]) > COARSE_KM) { if (cur.length > 1) parts.push(cur); coarse.push([pt[i - 1], pt[i]]); cur = [pt[i]]; } else cur.push(pt[i]); } if (cur.length > 1) parts.push(cur); }
   let e0 = null;
-  const all = raw.flat(), rect = all.length ? C.Rectangle.fromDegrees(Math.min(...all.map(q => q[0])) - 0.05, Math.min(...all.map(q => q[1])) - 0.05, Math.max(...all.map(q => q[0])) + 0.05, Math.max(...all.map(q => q[1])) + 0.05) : null;
+  const all = raw.flat(), rect = all.length ? C.Rectangle.fromDegrees(Math.min(...all.map(q => q[0])) - 0.1, Math.min(...all.map(q => q[1])) - 0.1, Math.max(...all.map(q => q[0])) + 0.1, Math.max(...all.map(q => q[1])) + 0.1) : null;
   if (parts.length > 3) { // batch multi-part (EIA/OSM segment) lines into one primitive
     const prim = viewer.scene.groundPrimitives.add(new C.GroundPolylinePrimitive({ geometryInstances: parts.map(pt => new C.GeometryInstance({ geometry: new C.GroundPolylineGeometry({ positions: C.Cartesian3.fromDegreesArray(pt.flat()), width: replaced ? 2 : 4 }), id: { swo: { kind: 'line', x: ln } }, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color) } })), appearance: new C.PolylineColorAppearance(), asynchronous: true }));
     add(ln.commodity, prim); searchIndex.push({ label: ln.name, type: 'swo', x: ln, rect, p: { kind: 'line', x: ln } });
