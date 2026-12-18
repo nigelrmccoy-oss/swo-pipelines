@@ -21,10 +21,9 @@ const imagery = new C.UrlTemplateImageryProvider({ url: 'https://services.arcgis
   credit: 'Powered by Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
 // Hook Esri World Imagery to use the persistent cache
 imagery.requestImage = async function (x, y, level) {
-  const { cachedBlob } = await import('./mapcache.js');
   const url = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${level}/${y}/${x}`;
   const key = `v1:esri:${level}/${y}/${x}`;
-  const blob = await cachedBlob(url, key);
+  const blob = await mapcache.cachedBlob(url, key);
   return createImageBitmap(blob);
 };
 const viewer = new C.Viewer('globe', { baseLayer: new C.ImageryLayer(imagery), terrainProvider: makeTerrain(), geocoder: false, baseLayerPicker: false, timeline: false, animation: false,
@@ -295,6 +294,12 @@ function applyHash(init) {
 }
 window.addEventListener('hashchange', () => applyHash(false));
 applyHash(true);
+
+// Ask for persistent storage
+mapcache.askPersist();
+
+// Retry on first pointerdown
+window.addEventListener('pointerdown', () => mapcache.askPersist(), { once: true });
 // Options panel
 if (optBtn && options) {
   let refreshTimer = null;
