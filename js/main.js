@@ -194,6 +194,10 @@ function open(p) {
     else if (x.waypoints?.length && !x.geometry) rows += `<tr><td>waypoints</td><td class="sch">approximate place coords:<br>${x.waypoints.map(w => `${w[2]} ${w[0]}, ${w[1]}`).join('<br>')}</td></tr>`;
     if (x.flow_note) rows += `<tr><td>flow</td><td>${x.flow_note}</td></tr>`;
     fp.innerHTML = `<button style="float:right" id="fpx">✕</button><h3>${x.name}</h3><table>${rows}</table>`;
+    // Add tunnel link for Line 5
+    if (x.id === 'line5') {
+      fp.innerHTML += `<div style="margin-top:12px"><a href="#" onclick="event.preventDefault(); goTo(searchIndex.find(s => s.label === 'Great Lakes Tunnel (Line 5 replacement segment)'))">🔗 Great Lakes Tunnel project</a></div>`;
+    }
   }
   fp.classList.remove('hidden'); document.getElementById('fpx').onclick = closeFp;
   hs.open = p.kind === 'gis' ? null : labelFor(p); writeHash();
@@ -271,8 +275,12 @@ viewer.scene.preRender.addEventListener(() => {
     for (const d of f.dots) {
       d.p.show = vis;
       if (!vis) continue;
+      if (speed === 0) continue; // pause when speed is 0
       d.t = (d.t + dt * f.v * 1000 / f.L) % 1;
       d.p.position = lift(along(f, d.t));
+      // Ensure dots are visible against terrain
+      d.p.outlineWidth = 3;
+      d.p.outlineColor = C.Color.fromCssColorString(f.ln.commodity === 'crude' ? '#e04040' : f.ln.commodity === 'gas' ? '#3fa7ff' : '#ffffff');
     }
   }
 });
@@ -389,6 +397,10 @@ if (/tour/.test(location.hash)) {
     ['mtl-popup', () => { open({ kind: 'line', x: D.lines.find(l => l.id === 'tnpi') }); }],
     ['east', () => { closeFp(); click('#views button[data-fly=east]'); }],
     ['east-gasonly', () => { ['crude', 'products', 'hgl', 'crude/NGL'].forEach(c => setFilter(c, false)); open({ kind: 'line', x: D.lines.find(l => l.id === 'iroquois') }); }],
+    ['cushing', () => { closeFp(); const cushing = searchIndex.find(s => s.label === 'Cushing, OK (EIA hub)') || searchIndex.find(s => s.label?.includes('Cushing')); if (cushing) goTo(cushing); }],
+    ['wells-on', () => { closeFp(); click('#views button[data-fly=lakeont]'); V04.setClass('t', 1, true); V04.setClass('s', 1, true); }],
+    ['tunnel', () => { closeFp(); fly('mack'); goTo(searchIndex.find(s => s.label === 'Great Lakes Tunnel (Line 5 replacement segment)')); }],
+    ['wells-off', () => { V04.setClass('t', 1, false); V04.setClass('s', 1, false); }],
     ...(H ? [['home', () => { closeFp(); click('#views button[data-fly=home]'); }]] : []),
     ['search', () => { closeHome(); Object.keys(show).forEach(c => setFilter(c, true)); se.value = 'Suncor Montreal'; se.onchange(); }],
     ['line7', () => { goTo(searchIndex.find(s => s.label.startsWith('Enbridge Line 7'))); }],
