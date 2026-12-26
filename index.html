@@ -56,5 +56,23 @@
 <footer id="banner">Loading…</footer>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="js/na-layers.js"></script>
+<script type="module">
+import { mountHelp } from './js/helpPanel.js';
+mountHelp({
+  title: 'SWO Pipelines help',
+  how: [
+    'Solid lines are mapped pipeline routes from the open data used by this map.',
+    'Dashed lines marked ESTIMATE are approximate connections, not a surveyed centreline.',
+  ],
+  controls: [
+    'Drag to pan, wheel to zoom, and use the layer controls on the map.',
+    'H or ? Help (H): open this help.',
+  ],
+  glossary: [
+    ['Solid line', 'A mapped route.'],
+    ['Dashed ESTIMATE', 'An approximate line, drawn dashed so it is not read as surveyed geometry.'],
+  ],
+});
+</script>
 </body>
 </html>
