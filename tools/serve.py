@@ -84,7 +84,9 @@ class H(http.server.SimpleHTTPRequestHandler):
 
             filepath = self._get_cache_file(key)
             if not os.path.exists(filepath):
-                return self.send_error(404)
+                self.send_response(204)
+                self.end_headers()
+                return
 
             try:
                 with open(filepath, 'rb') as f:

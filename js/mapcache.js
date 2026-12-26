@@ -291,7 +291,7 @@ async function isLocalhostCacheAvailable() {
 async function readFromDiskCache(key) {
   try {
     const response = await fetch(`/cache/item?key=${encodeURIComponent(key)}`);
-    if (!response.ok) return null;
+    if (!response.ok || response.status === 204) return null;
     return await response.blob();
   } catch (e) {
     return null;
