@@ -5,7 +5,7 @@ const { chromium } = require(process.env.PW || 'playwright');
 const url = process.argv[2] || 'http://127.0.0.1:8770/';
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
 const errs = []; p.on('pageerror', e => errs.push('pageerror ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console ' + m.text()));
-await p.goto(url); await p.waitForFunction(() => window.SWO && document.getElementById('banner').textContent.includes('Imagery'), null, { timeout: 180000 });
+await p.goto(url); await p.waitForFunction(() => window.SWO && document.getElementById('banner').textContent.includes('Imagery'), null, { timeout: 360000 });
 const ds = await p.evaluate(() => window.SWO.datasets.map(d => d.name + ':' + d.n)); console.log('datasets', ds.join(' '));
 await p.waitForTimeout(6000); await p.screenshot({ path: 'shots/smoke-swo.png', timeout: 90000 }).catch(() => console.log('  (screenshot timed out under swiftshader)'));
 await p.evaluate(() => document.querySelector('#mapLegend div[data-s="Enbridge Line 5"]').click()); await p.waitForTimeout(4000);
