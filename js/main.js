@@ -29,7 +29,7 @@ imagery.requestImage = async function (x, y, level) {
 const viewer = new C.Viewer('globe', { baseLayer: new C.ImageryLayer(imagery), terrainProvider: makeTerrain(), geocoder: false, baseLayerPicker: false, timeline: false, animation: false,
   homeButton: false, sceneModePicker: false, navigationHelpButton: false, infoBox: false, selectionIndicator: false, fullscreenButton: false, requestRenderMode: false });
 viewer.scene.globe.depthTestAgainstTerrain = false; viewer.scene.globe.maximumScreenSpaceError = 1.5; viewer.scene.skyAtmosphere.show = true;
-const VIEWS = { na: [-97, 30, 6.5e6, -80], swo: [-82.2, 38.9, 4.5e5, -45], sarnia: [-82.43, 42.70, 2.2e4, -40], mack: [-84.77, 45.55, 2.5e4, -35], lakeont: [-78.9, 41.0, 3.0e5, -45], mtl: [-73.56, 45.36, 3.5e4, -40], east: [-73.0, 36.3, 1.6e6, -70] };
+const VIEWS = { na: [-97, 30, 6.5e6, -80], swo: [-82.2, 38.9, 4.5e5, -45], sarnia: [-82.43, 42.70, 2.2e4, -40], dawn: [-82.13, 42.67, 2.0e4, -40], mack: [-84.77, 45.55, 2.5e4, -35], lakeont: [-78.9, 41.0, 3.0e5, -45], mtl: [-73.56, 45.36, 3.5e4, -40], east: [-73.0, 36.3, 1.6e6, -70] };
 // shareable state (v0.4): view / open / l5off are written back to the URL hash (replaceState: no hashchange loop)
 const hs = { view: null, open: null, l5off: false };
 function writeHash() { const a = []; if (hs.view) a.push('view=' + hs.view); if (hs.open) a.push('open=' + encodeURIComponent(hs.open)); if (hs.l5off) a.push('l5off=1'); try { history.replaceState(null, '', a.length ? '#' + a.join('&') : location.pathname + location.search); } catch (e) { } }
