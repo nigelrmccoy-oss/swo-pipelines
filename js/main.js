@@ -398,7 +398,9 @@ if (optBtn && options) {
 // v0.6 timeline slider (#oldYear in index.html): right end = all years, any other stop = plants still refining that year
 const tl = document.getElementById('oldYear');
 if (tl) { tl.min = OLD_MIN; tl.max = OLD_MAX + 1; tl.value = OLD_MAX + 1; tl.oninput = () => setOldYear(+tl.value); setOldYear(null); }
-window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, NA, mapcache, oldRefs: OLD, setOldYear, version: '0.4.0' };
+const lodBand = () => { const h = viewer.camera.positionCartographic?.height || 0; return h > 1e6 ? 'continent' : h > 4e4 ? 'regional' : 'close'; };
+window.viewer = viewer;
+window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, NA, lodBand, mapcache, oldRefs: OLD, setOldYear, version: '0.4.0' };
 function layout() { const h = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; document.querySelector('main').style.top = h + 'px'; fp.style.top = document.getElementById('homePanel').style.top = (h + 8) + 'px'; }
 window.addEventListener('resize', layout); layout(); new ResizeObserver(layout).observe(document.getElementById('kpis'));
 
