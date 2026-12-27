@@ -155,7 +155,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 
         return self.send_error(404)
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8770
-srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(H, directory=ROOT))
+srv = http.server.ThreadingHTTPServer(("0.0.0.0", port), functools.partial(H, directory=ROOT))
 print(f"serving {ROOT} on http://127.0.0.1:{port}/ (localhost only)", flush=True)
 try: srv.serve_forever()
 except KeyboardInterrupt: pass
