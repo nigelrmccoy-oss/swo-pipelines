@@ -179,7 +179,12 @@ function open(p) {
   if (!p) return; if (p.kind === 'home') return homePanel();
   if (['term', 'well', 'wellcluster', 'field'].includes(p.kind)) { const v = V04.popup(p); fp.innerHTML = `<button style="float:right" id="fpx">✕</button><h3>${v.title}</h3>${v.html}`; fp.classList.remove('hidden'); document.getElementById('fpx').onclick = closeFp; if (p.kind === 'wellcluster') viewer.camera.flyTo({ destination: p.rect, duration: 1.2 }); hs.open = p.kind === 'term' || p.kind === 'field' ? labelFor(p) : null; writeHash(); return; }
   const x = p.x; let rows = '';
-  if (p.kind === 'gis') {
+  if (p.kind === 'incident') {
+    const srcs = (x.sources || p.sources || []).map(s => typeof s === 'string' ? s : s?.url).filter(Boolean);
+    const fields = [['date', x.date], ['operator', x.operator], ['commodity', x.commodity], ['location', x.location], ['volume', x.volume], ['cause', x.cause], ['location precision', x.approximate ? 'approximate (per source)' : null]].filter(([, v]) => v != null && v !== '');
+    rows = fields.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td>' + esc(v) + '</td></tr>').join('') + '<tr><td>sources</td><td>' + (srcLinks(srcs) || '<span class=unk>no sources listed</span>') + '</td></tr>';
+    fp.innerHTML = '<button style="float:right" id="fpx">✕</button><h3>' + esc(x.operator || 'Pipeline incident') + (x.commodity ? ' · ' + esc(x.commodity) : '') + '</h3><table>' + rows + '</table>';
+  } else if (p.kind === 'gis') {
     rows = Object.entries(p.props).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https?:\/\//.test(String(v)) ? `<a href="${safeUrl(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v)}</td></tr>`).join('') +
       `<tr><td>dataset</td><td>${esc(p.layer)}<br>${srcLinks([p.src])}<br><small>${esc(p.lic)}</small></td></tr><tr><td>note</td><td class="sch">Attributes are only what the open dataset carries; diameter/capacity/year/status not in this layer → unknown</td></tr>`;
     fp.innerHTML = `<button style="float:right" id="fpx">✕</button><h3>${esc(p.props.operator || p.props.Operator || p.props.name || p.props.typepipe || 'Pipeline segment')}</h3><table>${rows}</table>`;
@@ -215,7 +220,7 @@ const handler = new C.ScreenSpaceEventHandler(viewer.scene.canvas);
 handler.setInputAction(m => open(pickAt(m.position)), C.ScreenSpaceEventType.LEFT_CLICK);
 handler.setInputAction(m => { const p = payloadOf(viewer.scene.pick(m.endPosition)); if (!p) { tip.style.display = 'none'; return; }
   tip.style.display = 'block'; tip.style.left = m.endPosition.x + 14 + 'px'; tip.style.top = m.endPosition.y + 96 + 'px';
-  tip.textContent = p.kind === 'well' ? (() => { const v = V04.popup(p); return v.title.replace(/&amp;/g, '&'); })() : p.kind === 'wellcluster' ? `${p.n.toLocaleString()} wells (click to zoom)` : p.kind === 'field' ? p.x.name : p.kind === 'term' ? `${p.x.name} · ${p.x.capacity?.text || (p.x.est_volume_m3 ? 'ESTIMATE ≈ ' + Math.round(p.x.est_volume_m3 / 1000) + ' thousand m³' : '')}` : p.kind === 'gis' ? `${p.props.operator || p.props.name || p.props.typepipe || ''} · ${p.cls} · ${p.layer}` : p.kind === 'home' ? 'My home (click for usage)' : `${p.x.name}${p.x.capacity ? ' · ' + (p.x.capacity.value ?? '') : ''}`; }, C.ScreenSpaceEventType.MOUSE_MOVE);
+  tip.textContent = p.kind === 'well' ? (() => { const v = V04.popup(p); return v.title.replace(/&amp;/g, '&'); })() : p.kind === 'wellcluster' ? `${p.n.toLocaleString()} wells (click to zoom)` : p.kind === 'field' ? p.x.name : p.kind === 'term' ? `${p.x.name} · ${p.x.capacity?.text || (p.x.est_volume_m3 ? 'ESTIMATE ≈ ' + Math.round(p.x.est_volume_m3 / 1000) + ' thousand m³' : '')}` : p.kind === 'gis' ? `${p.props.operator || p.props.name || p.props.typepipe || ''} · ${p.cls} · ${p.layer}` : p.kind === 'home' ? 'My home (click for usage)' : p.kind === 'incident' ? `${p.x.operator || 'Incident'}${p.x.commodity ? ' · ' + p.x.commodity : ''}${p.x.date ? ' · ' + p.x.date : ''}` :  `${p.x.name}${p.x.capacity ? ' · ' + (p.x.capacity.value ?? '') : ''}`; }, C.ScreenSpaceEventType.MOUSE_MOVE);
 
 // ---------- controls ----------
 function goTo(h, noFly) { if (!h) return; if (h.type === 'op') return openOp(h); if (!noFly) { hs.view = null; if (h.rect && (h.p || h.x?.geometry)) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); else if (h.e && h.e.position) viewer.flyTo(h.e, { duration: 2, offset: new C.HeadingPitchRange(0, -0.75, 9000) }); else if (h.rect) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); } open(h.p || h.e.swo); }
