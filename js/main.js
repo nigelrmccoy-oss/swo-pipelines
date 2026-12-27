@@ -8,7 +8,7 @@ const COL = { crude: '#e04040', 'crude/NGL': '#ff8c1a', hgl: '#ff4fd8', products
 const ST_COL = { pump: '#ff8c1a', compressor: '#3fa7ff', terminal: '#ffd700', meter: '#bbbbbb' };
 const FAC_COL = { storage: '#c9a0ff', refinery: '#ffd700', cluster: '#ff69b4', terminal: '#ffa94d', refinery_decom: '#6e6e6e' };
 const FAC_GRP = { terminal: 'depots', refinery_decom: 'decom' };
-const J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+const J = u => fetch(u).then(r => { if (!r.ok || r.status === 204) throw new Error(u + ' ' + r.status); return r.json(); });
 const banner = document.getElementById('banner'), tip = document.getElementById('mapTip'), options = document.getElementById('options'), optBtn = document.getElementById('optBtn'),
   mcSize = document.getElementById('mcSize'), mcCount = document.getElementById('mcCount'), mcPersist = document.getElementById('mcPersist'),
   mcPersistBtn = document.getElementById('mcPersistBtn'), mcClear = document.getElementById('mcClear'), optClose = document.getElementById('optClose');
@@ -140,6 +140,10 @@ function setOldYear(y) { oldYear = y == null || y > OLD_MAX ? null : +y; const o
 D.crossings.forEach((c, i) => pin('X:' + i, c.lon, c.lat, '#00e5ff', `⨯ ${c.name}`, { kind: 'crossing', x: c }, 'crossings', 9));
 V04 = createV04({ C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex });
 await V04.loadTerminals();
+const NA = await naLayers.loadNAGas({ C, viewer, pin, esc, srcLinks, safeUrl, J, add, searchIndex });
+if (NA.info?.hub) datasets.push({ name: 'SW Ontario hub (Sarnia, Dawn, Chemical Valley)', n: NA.info.hub, src: 'https://www.enbridgegas.com/storage-transportation/operational-information/storage-reporting' });
+if (NA.info?.mtl_hub) datasets.push({ name: 'Montreal hub (East End, Line 9, PMPL, Lévis link)', n: NA.info.mtl_hub, src: 'https://apps.cer-rec.gc.ca/PPS/en/pipeline-profiles/montreal' });
+if (NA.info?.incidents) datasets.push({ name: 'Pipeline incidents (PHMSA, CER)', n: NA.info.incidents, src: 'https://www.cer-rec.gc.ca/en/safety-environment/industry-performance/interactive-pipeline/' });
 
 // ---------- My home layer ----------
 function homeLayer() {
@@ -216,7 +220,7 @@ handler.setInputAction(m => { const p = payloadOf(viewer.scene.pick(m.endPositio
 function goTo(h, noFly) { if (!h) return; if (h.type === 'op') return openOp(h); if (!noFly) { hs.view = null; if (h.rect && (h.p || h.x?.geometry)) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); else if (h.e && h.e.position) viewer.flyTo(h.e, { duration: 2, offset: new C.HeadingPitchRange(0, -0.75, 9000) }); else if (h.rect) viewer.camera.flyTo({ destination: h.rect, duration: 2 }); } open(h.p || h.e.swo); }
 const show = {}; document.querySelectorAll('#filters button').forEach(b => { show[b.dataset.c] = b.classList.contains('on'); b.onclick = () => { show[b.dataset.c] = !show[b.dataset.c]; b.classList.toggle('on'); apply(); }; });
 function setFilter(c, on) { show[c] = on; document.querySelectorAll(`#filters button[data-c="${c}"]`).forEach(b => b.classList.toggle('on', on)); apply(); }
-function apply() { V04 && V04.sync(show); for (const [g, arr] of Object.entries(groups)) for (const o of arr) o.show = show[g] !== false && (g !== 'decom' || oldAt(o)); document.querySelectorAll('#mapLegend div[data-c="old-refineries"] input').forEach(i => i.checked = show.decom !== false); for (const f of flows) { const vis = show[f.ln.commodity] !== false; f.dots.forEach(d => d.p.show = vis && !f.stopped); } }
+function apply() { V04 && V04.sync(show); for (const [g, arr] of Object.entries(groups)) for (const o of arr) o.show = show[g] !== false && (g !== 'decom' || oldAt(o)); document.querySelectorAll('#mapLegend div[data-c="old-refineries"] input').forEach(i => i.checked = show.decom !== false); for (const c of ['compressors', 'pumps', 'storage', 'lng', 'processing', 'hub', 'mtl_hub', 'incidents', 'crude', 'products']) document.querySelectorAll('#mapLegend div[data-c="' + c + '"] input').forEach(i => i.checked = show[c] !== false); for (const f of flows) { const vis = show[f.ln.commodity] !== false; f.dots.forEach(d => d.p.show = vis && !f.stopped); } }
 let speed = 1; document.querySelectorAll('#speed button').forEach(b => b.onclick = () => { speed = +b.dataset.speed; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => b.dataset.fly === 'home' ? (fly('home'), homePanel()) : fly(b.dataset.fly));
 let l5off = false; document.getElementById('l5off').onchange = e => { l5off = e.target.checked; hs.l5off = l5off; writeHash(); kpis(); };
@@ -248,13 +252,20 @@ function legend() {
   lg.innerHTML = '<button id="lgToggle" title="Collapse/expand legend">Legend ▾</button><div id="lgBody"><b>Product (lines)</b>' + Object.entries(COL).map(([k, c]) => `<div><i style="background:${c}"></i>${k}</div>`).join('') +
     '<b>Researched lines (click)</b>' + D.lines.map(l => `<div data-s="${esc(l.name)}"><i ${/approx|unknown/.test(l.route_accuracy?.level || '') ? 'class="dash" ' : ''}style="${/approx|unknown/.test(l.route_accuracy?.level || '') ? 'color' : 'background'}:${l.kind === 'project' ? '#fff' : COL[l.commodity]}"></i>${esc(l.name)}${l.replaced ? ' (replaced)' : ''}</div>`).join('') +
     `<b>Points</b><div><i style="background:#ff8c1a"></i>pump</div><div><i style="background:#3fa7ff"></i>compressor / interconnect</div><div><i style="background:#bbb"></i>meter / unclassified pipeline facility (OSM)</div><div><i style="background:#ffd700"></i>refinery (active)</div><div data-c="old-refineries"><i style="background:#6e6e6e;outline:2px solid #ff3b3b"></i><label><input type="checkbox"${show.decom !== false ? ' checked' : ''}> ⊘ Old refineries (closed / converted)</label></div><div><i style="background:#ffa94d"></i>fuel terminal / depot (OSM)</div><div><i style="background:#c9a0ff"></i>storage</div><div><i style="background:#00e5ff"></i>river/strait crossing (NACEI)</div>${H ? '<div><i style="background:#fff"></i>My home</div>' : ''}` +
-    naLayers.crudeLegend() + naLayers.productsLegend() + `<b>Line styles</b><div><i class="dash"></i>dashed = approximate route, endpoints only (route unknown), or a straight run &gt; 25 km in the source data (schematic)</div><div><i style="background:#888;opacity:.45"></i>faded thin = replaced line (Line 6B)</div><div>flow dots only on lines with sourced geometry; never on approximate/unknown routes</div>` +
+    naLayers.crudeLegend() + naLayers.productsLegend() +
+    naLayers.compressorLegend() + naLayers.pumpLegend() + naLayers.storageLegend() + naLayers.lngLegend() + naLayers.processingLegend() +
+    naLayers.hubLegend() + naLayers.mtlHubLegend() +
+    naLayers.incidentLegend() +
+    `<b>Line styles</b><div><i class="dash"></i>dashed = approximate route, endpoints only (route unknown), or a straight run &gt; 25 km in the source data (schematic)</div><div><i style="background:#888;opacity:.45"></i>faded thin = replaced line (Line 6B)</div><div>flow dots only on lines with sourced geometry; never on approximate/unknown routes</div>` +
     V04.legend() + `<b>Datasets</b>${datasets.map(d => `<div>${esc(d.name)}: ${d.n.toLocaleString()} <a href="${safeUrl(d.src)}" target="_blank" rel="noopener">src</a></div>`).join('')}<small style="color:#8696a6">${V04.info.terminals} large terminals · ${V04.info.wells ? V04.info.wells.toLocaleString() + ' wells · ' : ''}${D.lines.length} researched lines · ${D.stations.length} stations · ${D.facilities.length} facilities · ${D.crossings.length} crossings · ${D.sources.length} research sources</small></div>`;
   const body = lg.querySelector('#lgBody'), tg = lg.querySelector('#lgToggle'); if (legendCollapsed) body.style.display = 'none';
   tg.onclick = () => { legendCollapsed = !legendCollapsed; body.style.display = legendCollapsed ? 'none' : ''; tg.textContent = legendCollapsed ? 'Legend ▸' : 'Legend ▾'; };
   lg.querySelectorAll('div[data-wt] input').forEach(c => c.onchange = () => V04.setClass('t', +c.closest('div').dataset.wt, c.checked));
   lg.querySelectorAll('div[data-ws] input').forEach(c => c.onchange = () => V04.setClass('s', +c.closest('div').dataset.ws, c.checked));
   lg.querySelectorAll('div[data-c="old-refineries"] input').forEach(c => c.onchange = () => setFilter('decom', c.checked));
+  for (const c of ['compressors', 'pumps', 'storage', 'lng', 'processing']) lg.querySelectorAll('div[data-c="' + c + '"] input').forEach(i => i.onchange = () => setFilter(c, i.checked));
+  for (const c of ['hub', 'mtl_hub']) lg.querySelectorAll('div[data-c="' + c + '"] input').forEach(i => i.onchange = () => setFilter(c, i.checked));
+  lg.querySelectorAll('div[data-c="incidents"] input').forEach(i => i.onchange = () => setFilter('incidents', i.checked));
   for (const c of ['crude', 'products']) lg.querySelectorAll('div[data-c="' + c + '"] input').forEach(i => i.onchange = () => setFilter(c, i.checked));
   lg.querySelectorAll('div[data-s]').forEach(d => d.onclick = () => goTo(searchIndex.find(s => s.label === d.dataset.s)));
 }
@@ -386,7 +397,7 @@ if (optBtn && options) {
 // v0.6 timeline slider (#oldYear in index.html): right end = all years, any other stop = plants still refining that year
 const tl = document.getElementById('oldYear');
 if (tl) { tl.min = OLD_MIN; tl.max = OLD_MAX + 1; tl.value = OLD_MAX + 1; tl.oninput = () => setOldYear(+tl.value); setOldYear(null); }
-window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, mapcache, oldRefs: OLD, setOldYear, version: '0.4.0' };
+window.SWO = { goTo, viewer, D, H, groups, datasets, fly, open, show, apply, setFilter, searchIndex, findSearch, pickAt, flows, V04, NA, mapcache, oldRefs: OLD, setOldYear, version: '0.4.0' };
 function layout() { const h = document.getElementById('top').offsetHeight + document.getElementById('kpis').offsetHeight; document.querySelector('main').style.top = h + 'px'; fp.style.top = document.getElementById('homePanel').style.top = (h + 8) + 'px'; }
 window.addEventListener('resize', layout); layout(); new ResizeObserver(layout).observe(document.getElementById('kpis'));
 

@@ -98,6 +98,14 @@ class H(http.server.SimpleHTTPRequestHandler):
                 self.send_error(500)
             return
 
+        req_path = self.path.split('?', 1)[0]
+        if req_path.startswith('/data/') and not req_path.startswith('/data/private/') and req_path.endswith(('.json', '.geojson')):
+            local_path = self.translate_path(self.path)
+            if not os.path.exists(local_path):
+                self.send_response(204)
+                self.end_headers()
+                return
+
         return super().do_GET()
 
     def do_PUT(self):
